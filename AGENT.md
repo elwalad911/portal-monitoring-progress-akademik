@@ -1,4 +1,4 @@
-# Agent.md — AI Coding Agent Guidelines
+# AGENT.md — AI Coding Agent Guidelines
 
 Dokumen ini adalah pedoman wajib (*system rules*) untuk AI Coding Agent dalam membangun **Portal Monitoring Progres Akademik Santri**. Patuhi seluruh aturan arsitektur, keamanan, dan batasan ruang lingkup di bawah ini sebelum menulis atau memodifikasi kode.
 
@@ -7,7 +7,7 @@ Dokumen ini adalah pedoman wajib (*system rules*) untuk AI Coding Agent dalam me
 ## 1. Konteks Proyek & Batasan Ruang Lingkup (Strict Scope)
 
 * **Tujuan:** Membangun aplikasi web monitoring progres akademik santri berbasis **Role-Based Access Control (RBAC)** 4 peran (`super_admin`, `ustadz`, `santri`, `wali_santri`) dengan isolasi data menggunakan **Supabase PostgreSQL Row Level Security (RLS)**.
-* **Sumber Kebenaran Utama:** Selalu rujuk file `prd_portal_akademik_santri_v2.md` untuk skema database, matriks RBAC, dan spesifikasi fitur.
+* **Sumber Kebenaran Utama:** Selalu rujuk file `PRD.md` untuk skema database, matriks RBAC, dan spesifikasi fitur. Untuk skema basis data lengkap dan kebijakan RLS, rujuk `DATABASE.md`.
 * **STRICT OUT-OF-SCOPE (Dilarang Dibuat):**
   * ❌ JANGAN pernah membuat fitur, tabel, atau UI terkait **Tahfidz Al-Qur'an** (Ziadah/Muraja'ah).
   * ❌ JANGAN pernah membuat fitur, tabel, atau UI terkait **Mutaba'ah Yaumiyah** (Ibadah/Kedisiplinan).

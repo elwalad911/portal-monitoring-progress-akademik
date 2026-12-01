@@ -1,8 +1,8 @@
-# tsd.md — Technical Specification Document (TSD)
+# TSD.md — Technical Specification Document (TSD)
 
 **Nama Proyek:** Portal Monitoring Progres Akademik Santri Berbasis RBAC & RLS  
 **Versi Dokumen:** 1.0  
-**Referensi Terkait:** `prd_portal_akademik_santri_v2.md`, `Agent.md`, `database.md`, `api-specification.md`
+**Referensi Terkait:** `PRD.md`, `AGENT.md`, `DATABASE.md`, `API.md`
 
 ---
 

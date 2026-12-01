@@ -133,11 +133,12 @@ Sistem memiliki 4 peran (*roles*) yang disimpan pada tabel `public.profiles` dan
 
 ### 5.1 Skema SQL Lengkap (Migration Ready)
 Salin dan jalankan skema ini pada Supabase SQL Editor atau simpan di `supabase/migrations/001_initial_schema.sql`.
+> **Referensi Lengkap:** Skema basis data detail (termasuk semua trigger, indeks, dan seed data) tersedia dalam [`DATABASE.md`](./DATABASE.md) sebagai *single source of truth*. Skema di bawah ini adalah inti migrasi yang sinkron dengan `DATABASE.md`.
 
 ```sql
 -- 1. ENUM TYPES
-CREATE TYPE user_role AS ENUM ('super_admin', 'ustadz', 'santri', 'wali_santri');
-CREATE TYPE mapel_kategori AS ENUM ('UMUM', 'DINIYAH');
+CREATE TYPE public.user_role AS ENUM ('super_admin', 'ustadz', 'santri', 'wali_santri');
+CREATE TYPE public.mapel_kategori AS ENUM ('UMUM', 'DINIYAH');
 
 -- 2. PROFILES (Terhubung ke auth.users)
 CREATE TABLE public.profiles (
@@ -212,15 +213,56 @@ CREATE INDEX idx_santri_wali ON public.santri(wali_profile_id);
 CREATE INDEX idx_santri_kelas ON public.santri(kelas_id);
 CREATE INDEX idx_scores_santri_semester ON public.akademik_scores(santri_id, semester);
 CREATE INDEX idx_scores_ustadz ON public.akademik_scores(ustadz_id);
-```
+CREATE INDEX idx_profiles_role ON public.profiles(role);
+CREATE INDEX idx_pengampu_ustadz ON public.ustadz_pengampu(ustadz_id);
+CREATE INDEX idx_scores_mapel ON public.akademik_scores(mapel_id);
+
+-- 4. TRIGGER AUTO-SYNC AUTH.USERS KE PROFILES
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.profiles (id, full_name, email, role)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+    NEW.email,
+    COALESCE((NEW.raw_user_meta_data->>'role')::public.user_role, 'santri')
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+-- 5. TRIGGER AUTO-UPDATE TIMESTAMP
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER update_profiles_updated_at
+    BEFORE UPDATE ON public.profiles
+    FOR EACH ROW EXECUTE PROCEDURE public.update_updated_at_column();
+
+CREATE TRIGGER update_scores_updated_at
+    BEFORE UPDATE ON public.akademik_scores
+    FOR EACH ROW EXECUTE PROCEDURE public.update_updated_at_column();
 
 ### 5.2 Kebijakan Row Level Security (RLS)
 Keamanan ditegakkan langsung di level PostgreSQL:
 
 ```sql
--- Aktifkan RLS
+-- Aktifkan RLS di seluruh tabel
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.kelas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mata_pelajaran ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.santri ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ustadz_pengampu ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.akademik_scores ENABLE ROW LEVEL SECURITY;
 
 -- Helper Function untuk cek Role user yang sedang login
@@ -229,50 +271,76 @@ RETURNS user_role AS $$
   SELECT role FROM public.profiles WHERE id = auth.uid();
 $$ LANGUAGE sql SECURITY DEFINER STABLE;
 
--- === RLS POLICIES UNTUK TABEL AKADEMIK_SCORES ===
+-- === POLICIES: PROFILES ===
+CREATE POLICY "Super Admin full access profiles" ON public.profiles
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Users can read own profile" ON public.profiles
+    FOR SELECT USING (id = auth.uid());
+CREATE POLICY "Ustadz can read santri and wali profiles" ON public.profiles
+    FOR SELECT USING (public.get_my_role() = 'ustadz');
 
--- 1. Super Admin: Akses Penuh (ALL)
-CREATE POLICY "Super Admin Full Access on Scores"
-ON public.akademik_scores FOR ALL
-USING (public.get_my_role() = 'super_admin');
+-- === POLICIES: MASTER DATA (KELAS & MAPEL) ===
+CREATE POLICY "Super Admin manage kelas" ON public.kelas
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Authenticated users read kelas" ON public.kelas
+    FOR SELECT USING (auth.role() = 'authenticated');
+CREATE POLICY "Super Admin manage mapel" ON public.mata_pelajaran
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Authenticated users read mapel" ON public.mata_pelajaran
+    FOR SELECT USING (auth.role() = 'authenticated');
 
--- 2. Ustadz: Dapat melihat, menambah, dan mengubah nilai HANYA untuk kelas & mapel yang diampu
-CREATE POLICY "Ustadz Manage Assigned Scores"
-ON public.akademik_scores FOR ALL
-USING (
-    public.get_my_role() = 'ustadz' AND
-    EXISTS (
-        SELECT 1 FROM public.ustadz_pengampu up
-        JOIN public.santri s ON s.kelas_id = up.kelas_id
-        WHERE up.ustadz_id = auth.uid()
-        AND up.mapel_id = akademik_scores.mapel_id
-        AND s.id = akademik_scores.santri_id
-    )
-);
+-- === POLICIES: USTADZ PENGAMPU ===
+CREATE POLICY "Super Admin manage pengampu" ON public.ustadz_pengampu
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Ustadz read own assignments" ON public.ustadz_pengampu
+    FOR SELECT USING (ustadz_id = auth.uid());
 
--- 3. Santri: Read-Only HANYA nilai milik sendiri
-CREATE POLICY "Santri Read Own Scores"
-ON public.akademik_scores FOR SELECT
-USING (
-    public.get_my_role() = 'santri' AND
-    EXISTS (
-        SELECT 1 FROM public.santri s
-        WHERE s.id = akademik_scores.santri_id
-        AND s.profile_id = auth.uid()
-    )
-);
+-- === POLICIES: SANTRI ===
+CREATE POLICY "Super Admin manage santri" ON public.santri
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Ustadz read santri in assigned classes" ON public.santri
+    FOR SELECT USING (
+        public.get_my_role() = 'ustadz' AND
+        EXISTS (
+            SELECT 1 FROM public.ustadz_pengampu up
+            WHERE up.ustadz_id = auth.uid() AND up.kelas_id = santri.kelas_id
+        )
+    );
+CREATE POLICY "Santri read own data" ON public.santri
+    FOR SELECT USING (profile_id = auth.uid());
+CREATE POLICY "Wali read own child data" ON public.santri
+    FOR SELECT USING (wali_profile_id = auth.uid());
 
--- 4. Wali Santri: Read-Only HANYA nilai anak kandungnya
-CREATE POLICY "Wali Santri Read Child Scores"
-ON public.akademik_scores FOR SELECT
-USING (
-    public.get_my_role() = 'wali_santri' AND
-    EXISTS (
-        SELECT 1 FROM public.santri s
-        WHERE s.id = akademik_scores.santri_id
-        AND s.wali_profile_id = auth.uid()
-    )
-);
+-- === POLICIES: AKADEMIK_SCORES (KEAMANAN INTI) ===
+CREATE POLICY "Super Admin full access scores" ON public.akademik_scores
+    FOR ALL USING (public.get_my_role() = 'super_admin');
+CREATE POLICY "Ustadz manage scores for assigned class and mapel" ON public.akademik_scores
+    FOR ALL USING (
+        public.get_my_role() = 'ustadz' AND
+        EXISTS (
+            SELECT 1 FROM public.ustadz_pengampu up
+            JOIN public.santri s ON s.kelas_id = up.kelas_id
+            WHERE up.ustadz_id = auth.uid()
+              AND up.mapel_id = akademik_scores.mapel_id
+              AND s.id = akademik_scores.santri_id
+        )
+    );
+CREATE POLICY "Santri read own scores" ON public.akademik_scores
+    FOR SELECT USING (
+        public.get_my_role() = 'santri' AND
+        EXISTS (
+            SELECT 1 FROM public.santri s
+            WHERE s.id = akademik_scores.santri_id AND s.profile_id = auth.uid()
+        )
+    );
+CREATE POLICY "Wali read child scores" ON public.akademik_scores
+    FOR SELECT USING (
+        public.get_my_role() = 'wali_santri' AND
+        EXISTS (
+            SELECT 1 FROM public.santri s
+            WHERE s.id = akademik_scores.santri_id AND s.wali_profile_id = auth.uid()
+        )
+    );
 ```
 
 ---

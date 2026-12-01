@@ -1,4 +1,4 @@
-# database.md — Pedoman Arsitektur & Skema Basis Data
+# DATABASE.md — Pedoman Arsitektur & Skema Basis Data
 
 Dokumen ini merupakan referensi teknis utama (*Single Source of Truth*) untuk perancangan, migrasi, keamanan (*Row Level Security*), dan pengelolaan data pada **Portal Monitoring Progres Akademik Santri** menggunakan **Supabase (PostgreSQL)**.
 

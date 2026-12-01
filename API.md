@@ -1,4 +1,4 @@
-# api-specification.md — Spesifikasi REST API & Data Contract
+# API.md — Spesifikasi REST API & Data Contract
 
 Dokumen ini mendefinisikan kontrak komunikasi data (*API Contract*), daftar *endpoint* Next.js Route Handlers (`/api/*`), skema *request body*, serta standar format respons JSON untuk **Portal Monitoring Progres Akademik Santri**.
 

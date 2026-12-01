@@ -79,11 +79,11 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 │   │   ├── 001_initial_schema.sql     # DDL Tabel, Trigger Auth, & Generated Columns
 │   │   └── 002_rls_policies.sql       # Kebijakan Row Level Security (RLS)
 │   └── seed.sql                       # Data dummy awal (Kelas & Mata Pelajaran)
-├── prd_portal_akademik_santri_v2.md   # Product Requirements Document
-├── database.md                        # Dokumentasi ERD & Kamus Data
-├── api-specification.md               # Kontrak REST API & Format JSON
-├── tsd.md                             # Technical Specification Document
-└── style-guide.md                     # Pedoman Desain UI/UX
+├── PRD.md   # Product Requirements Document
+├── DATABASE.md                        # Dokumentasi ERD & Kamus Data
+├── API.md               # Kontrak REST API & Format JSON
+├── TSD.md                             # Technical Specification Document
+└── DESIGN.md                     # Pedoman Desain UI/UX
 ```
 
 ---
@@ -148,12 +148,12 @@ Untuk keperluan evaluasi dan demonstrasi sistem, gunakan kredensial akun uji ber
 ## 📚 Dokumentasi Teknis Lengkap
 
 Seluruh dokumen spesifikasi rekayasa perangkat lunak tersedia di dalam repositori ini:
-* [`prd_portal_akademik_santri_v2.md`](./prd_portal_akademik_santri_v2.md) — *Product Requirements Document*
-* [`database.md`](./database.md) — *ERD, Kamus Data, DDL, & Skema RLS*
-* [`api-specification.md`](./api-specification.md) — *Spesifikasi Endpoint REST API & Validasi Zod*
-* [`tsd.md`](./tsd.md) — *Technical Specification Document (Algoritma & Middleware)*
-* [`style-guide.md`](./style-guide.md) — *UI/UX Design System & Panduan Visual*
-* [`Agent.md`](./Agent.md) — *System Rules & Guardrails untuk AI Coding Agent*
+* [`PRD.md`](./PRD.md) — *Product Requirements Document*
+* [`DATABASE.md`](./DATABASE.md) — *ERD, Kamus Data, DDL, & Skema RLS*
+* [`API.md`](./API.md) — *Spesifikasi Endpoint REST API & Validasi Zod*
+* [`TSD.md`](./TSD.md) — *Technical Specification Document (Algoritma & Middleware)*
+* [`DESIGN.md`](./DESIGN.md) — *UI/UX Design System & Panduan Visual*
+* [`AGENT.md`](./AGENT.md) — *System Rules & Guardrails untuk AI Coding Agent*
 
 ---
 

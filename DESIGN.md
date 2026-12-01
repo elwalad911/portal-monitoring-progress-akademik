@@ -1,4 +1,4 @@
-# style-guide.md — UI/UX Design System & Stitch AI Guidelines
+# DESIGN.md — UI/UX Design System & Stitch AI Guidelines
 
 **Nama Proyek:** Portal Monitoring Progres Akademik Santri (RBAC & RLS)  
 **Target Desain:** Responsive Web Dashboard (Desktop & Mobile-First Input)  
