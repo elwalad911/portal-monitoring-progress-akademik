@@ -1,0 +1,165 @@
+# 🎓 Portal Monitoring Progres Akademik Santri (RBAC & RLS)
+
+![Next.js](https://img.shields.io/badge/Next.js-App_Router-black?style=flat-square&logo=next.js)
+![TypeScript](https://img.shields.io/badge/TypeScript-Strict-blue?style=flat-square&logo=typescript)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%26_RLS-3ECF8E?style=flat-square&logo=supabase)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-shadcn%2Fui-38B2AC?style=flat-square&logo=tailwind-css)
+
+Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capaian akademik santri (mata pelajaran Umum dan Diniyah/Kitab) secara *real-time*. Sistem ini dirancang menggunakan arsitektur **Role-Based Access Control (RBAC)** 4 tingkat yang diamankan langsung di lapisan basis data melalui **PostgreSQL Row Level Security (RLS)**.
+
+> **Catatan Akademik:** Proyek ini disusun untuk memenuhi tugas mata kuliah **Pemrograman Web Lanjut** — Program Studi Informatika, **Universitas Darussalam Gontor (UNIDA Gontor)**.
+
+---
+
+## ✨ Fitur Utama
+
+### 1. Keamanan Berlapis (RBAC + PostgreSQL RLS)
+* **Autentikasi JWT:** Manajemen sesi aman menggunakan Supabase Auth (`@supabase/ssr`).
+* **Edge Middleware Route Guard:** Isolasi navigasi rute URL (`/admin`, `/ustadz`, `/santri`, `/wali`) sesuai peran pengguna.
+* **Database-Level Isolation (RLS):** Kebijakan keamanan ditegakkan langsung pada engine PostgreSQL—memastikan Wali Santri hanya dapat membaca data nilai anak kandungnya, dan Ustadz hanya dapat mengelola nilai pada kelas/mata pelajaran yang diampunya.
+
+### 2. Fitur Berdasarkan Peran Pengguna (*Roles*)
+* **👑 Super Admin (`super_admin` / Pengasuhan):**
+  * Manajemen Master Data (Kelas, Tahun Ajaran, Mata Pelajaran Umum & Diniyah beserta KKM).
+  * Manajemen Data Santri & pemetaan relasi akun Wali Santri.
+  * Plotting penugasan Ustadz Pengampu per kelas & mata pelajaran.
+  * Dasbor Analitik Global & **Early Warning System** (deteksi otomatis santri dengan nilai di bawah KKM).
+* **👨‍🏫 Ustadz Pengampu (`ustadz`):**
+  * Daftar kelas dan mata pelajaran yang diampu.
+  * **Batch Gradebook Input:** Pengisian nilai Harian (30%), UTS (30%), dan UAS (40%) secara massal per kelas.
+  * Kalkulasi otomatis **Nilai Akhir** (via PostgreSQL *Generated Column*), Predikat (`A/B/C/D`), dan status ketuntasan (`TUNTAS` / `REMEDIAL`).
+* **🎒 Santri (`santri`):**
+  * Akses *Read-Only* untuk memantau riwayat nilai semester, grafik perkembangan akademik, dan catatan evaluasi dari ustadz.
+* **👪 Wali Santri (`wali_santri`):**
+  * Akses *Read-Only* khusus memantau capaian akademik putra/putrinya secara transparan (*Scorecard*, rincian nilai per kategori, dan grafik perbandingan KKM).
+  * **Export Rapor PDF:** Unduh transkrip hasil belajar resmi dalam format PDF siap cetak.
+
+---
+
+## 🛠️ Tech Stack
+
+* **Frontend & Backend Framework:** Next.js 14/15 (App Router) + TypeScript
+* **Styling & Komponen UI:** Tailwind CSS, `shadcn/ui`, `lucide-react`
+* **Visualisasi Grafik:** Recharts
+* **Database, Auth & Security:** Supabase (PostgreSQL, Supabase Auth, Row Level Security)
+* **Validasi Skema:** Zod + React Hook Form
+* **PDF Generator:** `jspdf` + `jspdf-autotable`
+* **Deployment:** Vercel + Supabase Cloud
+
+---
+
+## 📂 Struktur Proyek
+
+```text
+├── src/
+│   ├── app/
+│   │   ├── (auth)/login/              # Halaman Autentikasi
+│   │   ├── (dashboard)/
+│   │   │   ├── layout.tsx             # App Shell (Sidebar & Header dinamis per Role)
+│   │   │   ├── admin/                 # Modul Super Admin & Early Warning
+│   │   │   ├── ustadz/                # Modul Input Nilai Ustadz
+│   │   │   ├── santri/                # Modul Transkrip Santri
+│   │   │   └── wali/                  # Modul Monitoring Wali Santri
+│   │   └── api/                       # REST API Route Handlers (/api/*)
+│   ├── components/
+│   │   ├── ui/                        # Komponen dasar shadcn/ui
+│   │   ├── shared/                    # DataTable, EmptyState, LoadingSkeleton
+│   │   └── charts/                    # Grafik Donut & Bar Chart (Recharts)
+│   ├── lib/
+│   │   ├── actions/                   # Next.js Server Actions (CRUD & Validasi Zod)
+│   │   ├── supabase/                  # Supabase Client, Server SSR & Middleware
+│   │   ├── validations/               # Skema validasi input Zod
+│   │   ├── analytics/                 # Algoritma Early Warning System
+│   │   ├── pdf/                       # Generator Transkrip Rapor PDF
+│   │   └── utils/                     # Helper kalkulasi predikat & error mapper
+│   └── types/
+│       └── database.types.ts          # TypeScript types dari skema PostgreSQL
+├── supabase/
+│   ├── migrations/
+│   │   ├── 001_initial_schema.sql     # DDL Tabel, Trigger Auth, & Generated Columns
+│   │   └── 002_rls_policies.sql       # Kebijakan Row Level Security (RLS)
+│   └── seed.sql                       # Data dummy awal (Kelas & Mata Pelajaran)
+├── prd_portal_akademik_santri_v2.md   # Product Requirements Document
+├── database.md                        # Dokumentasi ERD & Kamus Data
+├── api-specification.md               # Kontrak REST API & Format JSON
+├── tsd.md                             # Technical Specification Document
+└── style-guide.md                     # Pedoman Desain UI/UX
+```
+
+---
+
+## 🚀 Panduan Instalasi & Menjalankan Lokal
+
+### 1. Prasyarat
+* Node.js versi `18.17` atau lebih baru
+* Akun dan proyek aktif di [Supabase](https://supabase.com)
+
+### 2. Clone Repositori & Install Dependencies
+```bash
+git clone https://github.com/username-anda/portal-akademik-santri.git
+cd portal-akademik-santri
+npm install
+```
+
+### 3. Konfigurasi Database Supabase
+1. Buka **SQL Editor** di Dashboard Supabase Anda.
+2. Jalankan isi file `supabase/migrations/001_initial_schema.sql` untuk membuat tabel, indeks, *generated column*, dan *trigger*.
+3. Jalankan isi file `supabase/migrations/002_rls_policies.sql` untuk mengaktifkan keamanan **Row Level Security (RLS)**.
+4. Jalankan `supabase/seed.sql` untuk mengisi master data awal (Kelas & Mata Pelajaran).
+
+### 4. Konfigurasi Environment Variables
+Salin contoh environment atau buat file `.env.local` di root proyek:
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<PROJECT_REF>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<SUPABASE_ANON_KEY>
+
+NEXT_PUBLIC_APP_NAME="Portal Monitoring Akademik Santri"
+NEXT_PUBLIC_ACTIVE_SEMESTER="Ganjil 2026/2027"
+```
+
+### 5. Jalankan Server Pengembangan
+```bash
+npm run dev
+```
+Buka browser dan akses `http://localhost:3000`.
+
+---
+
+## 🔐 Akun Demo & Skenario Pengujian Keamanan (RLS)
+
+Untuk keperluan evaluasi dan demonstrasi sistem, gunakan kredensial akun uji berikut (password default: `Password123!`):
+
+| Peran (`Role`) | Email Login | Ruang Lingkup Akses |
+| :--- | :--- | :--- |
+| **Super Admin** | `admin@pesantren.id` | Akses penuh seluruh master data, plotting guru, & dasbor global. |
+| **Ustadz** | `ustadz.ahmad@pesantren.id` | Mengampu mapel *Nahwu* di kelas `1-B` (hanya bisa input nilai kelas tersebut). |
+| **Wali Santri** | `wali.budi@pesantren.id` | Orang tua dari **Muhammad Zaki** (hanya dapat melihat nilai Zaki). |
+| **Santri A** | `santri.zaki@pesantren.id` | Melihat nilai diri sendiri (*Read-Only*). |
+| **Santri B** | `santri.farhan@pesantren.id` | Santri lain di kelas berbeda (untuk uji isolasi data antar-user). |
+
+### Skenario Uji Keamanan yang Divalidasi:
+1. **Valid Parent Access:** Login sebagai `wali.budi@pesantren.id` $\rightarrow$ Sistem menampilkan nilai **Muhammad Zaki** (`HTTP 200`).
+2. **Cross-Tenant Intrusion Test:** `wali.budi@pesantren.id` mencoba mengakses ID milik **Farhan** melalui URL maupun endpoint `/api/scores?santri_id=<ID_FARHAN>` $\rightarrow$ PostgreSQL RLS mengembalikan array kosong `[]` (data terlindungi).
+3. **Privilege Escalation Prevention:** Login sebagai `santri.zaki@pesantren.id` lalu mencoba mengakses rute `/admin` atau mengirim `POST /api/scores/upsert` $\rightarrow$ Ditolak oleh Middleware (`307 Redirect`) dan RLS (`403 Forbidden`).
+4. **Teacher Scope Restriction:** `ustadz.ahmad@pesantren.id` mencoba mengubah nilai mata pelajaran yang bukan ampuannya $\rightarrow$ Transaksi ditolak oleh kebijakan RLS (`403 Forbidden`).
+
+---
+
+## 📚 Dokumentasi Teknis Lengkap
+
+Seluruh dokumen spesifikasi rekayasa perangkat lunak tersedia di dalam repositori ini:
+* [`prd_portal_akademik_santri_v2.md`](./prd_portal_akademik_santri_v2.md) — *Product Requirements Document*
+* [`database.md`](./database.md) — *ERD, Kamus Data, DDL, & Skema RLS*
+* [`api-specification.md`](./api-specification.md) — *Spesifikasi Endpoint REST API & Validasi Zod*
+* [`tsd.md`](./tsd.md) — *Technical Specification Document (Algoritma & Middleware)*
+* [`style-guide.md`](./style-guide.md) — *UI/UX Design System & Panduan Visual*
+* [`Agent.md`](./Agent.md) — *System Rules & Guardrails untuk AI Coding Agent*
+
+---
+
+## 👨‍💻 Informasi Pengembang
+
+* **Nama:** Muhammad Wildan
+* **NIM:** 452024611014
+* **Program Studi:** Teknik Informatika — Universitas Darussalam Gontor
+* **Tahun:** 2026
