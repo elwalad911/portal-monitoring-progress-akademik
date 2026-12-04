@@ -9,10 +9,10 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "next": "14.2.5",
+    "next": "15.5.29",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "@supabase/ssr": "^0.3.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.45.0",
     "lucide-react": "^0.427.0",
     "sonner": "^1.5.0",
@@ -21,7 +21,7 @@
     "tailwind-merge": "^2.5.2",
     "react-hook-form": "^7.53.0",
     "@hookform/resolvers": "^3.9.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "typescript": "^5.5.4",
