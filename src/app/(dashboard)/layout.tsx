@@ -19,13 +19,12 @@ const SIDEBAR_ITEMS: Record<string, Array<{ label: string; href: string; icon: s
     { label: "Input Nilai", href: "/ustadz/gradebook", icon: "BookOpen" },
   ],
   santri: [
-    { label: "Dasbor", href: "/santri", icon: "LayoutDashboard" },
-    { label: "Nilai Saya", href: "/santri/nilai", icon: "BookOpen" },
+    { label: "Dasbor & Nilai", href: "/santri", icon: "LayoutDashboard" },
     { label: "Grafik Perkembangan", href: "/santri/grafik", icon: "BarChart3" },
+    { label: "Profil Saya", href: "/santri/profile", icon: "User" },
   ],
   wali_santri: [
-    { label: "Dasbor", href: "/wali", icon: "LayoutDashboard" },
-    { label: "Nilai Anak", href: "/wali/nilai", icon: "User" },
+    { label: "Dasbor & Nilai Anak", href: "/wali", icon: "LayoutDashboard" },
     { label: "Export Rapor PDF", href: "/wali/rapor", icon: "FileText" },
   ],
 };

@@ -7,6 +7,16 @@ import { AlertCircle, BookOpen, Award, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { sortSemestersDesc } from "@/lib/utils/semester";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 interface WaliSummary {
   total_anak: number;
@@ -44,6 +54,7 @@ interface ChildScoreSummary {
   mapel: Array<{
     nama_mapel: string;
     nilai_akhir: number;
+    kkm: number;
   }>;
 }
 
@@ -51,6 +62,7 @@ interface ChildScoreSummary {
 interface MataPelajaran {
   nama_mapel: string;
   kategori: string;
+  kkm: number;
 }
 
 // Helper untuk mapping data dari Supabase query
@@ -151,7 +163,7 @@ export default function WaliDashboard() {
           .from("akademik_scores")
           .select(`
             nilai_akhir,
-            mata_pelajaran (nama_mapel, kategori)
+            mata_pelajaran (nama_mapel, kategori, kkm)
           `)
           .eq("santri_id", childId)
           .eq("semester", selectedSemester);
@@ -178,6 +190,7 @@ export default function WaliDashboard() {
                   return ({
                     nama_mapel: mp?.nama_mapel || "-",
                     nilai_akhir: s.nilai_akhir || 0,
+                    kkm: Number(mp?.kkm) || 0,
                   });
                 }),
               },
@@ -282,6 +295,13 @@ export default function WaliDashboard() {
                   <option key={s} value={s}>{s}</option>
                 ))}
               </select>
+
+              <a
+                href="/wali/rapor"
+                className="px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
+              >
+                Cetak Rapor
+              </a>
             </>
           )}
         </div>
@@ -324,6 +344,55 @@ export default function WaliDashboard() {
           </Card>
         </div>
       )}
+
+      {/* Grafik Nilai Anak */}
+      {children.length > 0 &&
+        childScores[selectedChild]?.mapel &&
+        childScores[selectedChild].mapel.length > 0 && (
+          <div className="bg-white rounded-xl border border-slate-200 p-6 mb-8">
+            <div className="mb-4">
+              <h2 className="text-xl font-semibold text-slate-900">
+                Grafik Nilai per Mata Pelajaran
+              </h2>
+              <p className="text-sm text-slate-500">
+                {selectedSemester} — hijau tuntas, merah di bawah KKM
+              </p>
+            </div>
+            <div className="h-80 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={childScores[selectedChild].mapel.map((m) => ({
+                    nama: m.nama_mapel,
+                    nilai: m.nilai_akhir,
+                    kkm: m.kkm,
+                  }))}
+                  margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis
+                    dataKey="nama"
+                    interval={0}
+                    angle={-20}
+                    textAnchor="end"
+                    height={78}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                  <Tooltip />
+                  <Bar dataKey="kkm" name="KKM" fill="#e2e8f0" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
+                    {childScores[selectedChild].mapel.map((m, index) => (
+                      <Cell
+                        key={index}
+                        fill={m.nilai_akhir >= m.kkm ? "#059669" : "#dc2626"}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
 
       {children.length === 0 ? (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-blue-700 flex items-start gap-4">

@@ -89,6 +89,9 @@ export default async function AdminDashboardPage() {
           <a href="/admin/pengampu" className="px-4 py-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 transition-colors">
             Plotting Ustadz
           </a>
+          <a href="/admin/analytics" className="px-4 py-3 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-sm font-medium text-slate-700 transition-colors">
+            Analitik & Early Warning
+          </a>
         </div>
       </div>
     </div>

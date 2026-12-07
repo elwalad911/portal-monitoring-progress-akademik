@@ -6,6 +6,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, Calendar, BookOpen, Award, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sortSemestersDesc } from "@/lib/utils/semester";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 interface ScoreSummary {
   total_mapel: number;
@@ -17,6 +27,7 @@ interface ScoreSummary {
 interface MataPelajaran {
   nama_mapel: string;
   kategori: string;
+  kkm: number;
 }
 
 // Type guard
@@ -47,6 +58,7 @@ interface RecentScore {
   nilai_uas: number;
   nilai_akhir: number;
   kategori: string;
+  kkm: number;
 }
 
 export default function SantriDashboard() {
@@ -121,7 +133,7 @@ export default function SantriDashboard() {
             nilai_uts,
             nilai_uas,
             nilai_akhir,
-            mata_pelajaran (nama_mapel, kategori)
+            mata_pelajaran (nama_mapel, kategori, kkm)
           `)
           .eq("santri_id", santri.id)
           .eq("semester", selectedSemester);
@@ -163,6 +175,7 @@ export default function SantriDashboard() {
               nilai_uas: s.nilai_uas || 0,
               nilai_akhir: s.nilai_akhir || 0,
               kategori: mp?.kategori || "UMUM",
+              kkm: Number(mp?.kkm) || 0,
             });
           }));
         }
@@ -277,6 +290,55 @@ export default function SantriDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Grafik Nilai */}
+      {recentScores.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-8">
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold text-slate-900">
+              Grafik Nilai per Mata Pelajaran
+            </h2>
+            <p className="text-sm text-slate-500">
+              Semester {selectedSemester} — hijau tuntas, merah di bawah KKM
+            </p>
+          </div>
+          <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={recentScores.map((score) => ({
+                  nama: score.mapel,
+                  nilai: score.nilai_akhir,
+                  kkm: score.kkm,
+                }))}
+                margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <XAxis
+                  dataKey="nama"
+                  interval={0}
+                  angle={-20}
+                  textAnchor="end"
+                  height={78}
+                  tick={{ fontSize: 11 }}
+                />
+                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="kkm" name="KKM" fill="#e2e8f0" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
+                  {recentScores.map((score, index) => (
+                    <Cell
+                      key={index}
+                      fill={
+                        score.nilai_akhir >= score.kkm ? "#059669" : "#dc2626"
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* Recent Scores */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
