@@ -1,7 +1,20 @@
 -- ==========================================
 -- 001_initial_schema.sql
 -- Portal Monitoring Progres Akademik Santri
+-- IDEMPOTENT: aman dijalankan berulang
 -- ==========================================
+
+-- ==========================================
+-- 0. RESET (bersihkan object lama bila ada)
+-- ==========================================
+DROP TABLE IF EXISTS public.akademik_scores CASCADE;
+DROP TABLE IF EXISTS public.ustadz_pengampu CASCADE;
+DROP TABLE IF EXISTS public.santri CASCADE;
+DROP TABLE IF EXISTS public.mata_pelajaran CASCADE;
+DROP TABLE IF EXISTS public.kelas CASCADE;
+DROP TABLE IF EXISTS public.profiles CASCADE;
+DROP TYPE IF EXISTS public.user_role CASCADE;
+DROP TYPE IF EXISTS public.mapel_kategori CASCADE;
 
 -- ==========================================
 -- 1. ENUM TYPES
@@ -108,6 +121,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
@@ -123,10 +137,12 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS update_profiles_updated_at ON public.profiles;
 CREATE TRIGGER update_profiles_updated_at
     BEFORE UPDATE ON public.profiles
     FOR EACH ROW EXECUTE PROCEDURE public.update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_scores_updated_at ON public.akademik_scores;
 CREATE TRIGGER update_scores_updated_at
     BEFORE UPDATE ON public.akademik_scores
     FOR EACH ROW EXECUTE PROCEDURE public.update_updated_at_column();

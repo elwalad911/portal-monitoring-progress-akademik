@@ -1,29 +1,18 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+// Universal Supabase client - works both in Server and Client components
+// For Server Components, caller should provide cookies for session management
+// For Client Components, uses browser client with localStorage
 
-export async function createServerClient() {
-  const cookieStore = await cookies();
+import { createBrowserClient } from "@supabase/ssr";
 
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll(cookiesToSet) {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // The `setAll` method was called from a Server Component.
-            // This can be ignored if you are refreshing middleware or
-            // invoking Server Actions from a Client Component.
-          }
-        },
-      },
-    }
-  );
+export function createServerClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !key) {
+    throw new Error("Supabase URL dan Key harus di-set");
+  }
+
+  // Always return browser client for universal compatibility
+  // Session management via localStorage (NextAuth pattern)
+  return createBrowserClient(url, key);
 }

@@ -414,7 +414,7 @@ export default function GradebookPage() {
                     </TableCell>
                     <TableCell>
                       <Input
-                        value={fd.catatan}
+                        value={fd.catatan ?? ""}
                         onChange={(e) =>
                           handleInputChange(s.id, "catatan", e.target.value)
                         }

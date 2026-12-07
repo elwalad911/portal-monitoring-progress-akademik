@@ -15,8 +15,9 @@ export async function upsertScoresBatch(scores: BatchScoreInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  // Hapus nilai_akhir dari payload jika ada (karena GENERATED COLUMN di database)
-  const payload = validated.data.map(({ nilai_akhir, ...rest }) => rest);
+  // Gunakan data langsung dari validasi
+  // nilai_akhir tidak ada di input schema (GENERATED COLUMN di database)
+  const payload = validated.data;
 
   const { error } = await supabase.from("akademik_scores").upsert(payload, {
     onConflict: "santri_id,mapel_id,semester",

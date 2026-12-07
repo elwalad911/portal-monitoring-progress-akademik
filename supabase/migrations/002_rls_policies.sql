@@ -2,6 +2,7 @@
 -- 002_rls_policies.sql
 -- Kebijakan Row Level Security (RLS)
 -- Portal Monitoring Progres Akademik Santri
+-- IDEMPOTENT: aman dijalankan berulang
 -- ==========================================
 
 -- ==========================================
@@ -16,7 +17,6 @@ ALTER TABLE public.akademik_scores ENABLE ROW LEVEL SECURITY;
 
 -- ==========================================
 -- 2. HELPER FUNCTION: get_my_role()
--- Mengambil role user yang sedang login dari public.profiles
 -- ==========================================
 CREATE OR REPLACE FUNCTION public.get_my_role()
 RETURNS public.user_role AS $$
@@ -26,59 +26,59 @@ $$ LANGUAGE sql SECURITY DEFINER STABLE;
 -- ==========================================
 -- 3. POLICIES: TABEL public.profiles
 -- ==========================================
--- Super Admin: akses penuh (ALL)
+DROP POLICY IF EXISTS "Super Admin full access profiles" ON public.profiles;
 CREATE POLICY "Super Admin full access profiles" ON public.profiles
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- User bisa membaca profil sendiri
+DROP POLICY IF EXISTS "Users can read own profile" ON public.profiles;
 CREATE POLICY "Users can read own profile" ON public.profiles
     FOR SELECT USING (id = auth.uid());
 
--- Ustadz bisa membaca profil santri dan wali
+DROP POLICY IF EXISTS "Ustadz can read santri and wali profiles" ON public.profiles;
 CREATE POLICY "Ustadz can read santri and wali profiles" ON public.profiles
     FOR SELECT USING (public.get_my_role() = 'ustadz');
 
 -- ==========================================
 -- 4. POLICIES: TABEL public.kelas (Master Data)
 -- ==========================================
--- Super Admin: kelola kelas
+DROP POLICY IF EXISTS "Super Admin manage kelas" ON public.kelas;
 CREATE POLICY "Super Admin manage kelas" ON public.kelas
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- User terautentikasi boleh baca kelas
+DROP POLICY IF EXISTS "Authenticated users read kelas" ON public.kelas;
 CREATE POLICY "Authenticated users read kelas" ON public.kelas
     FOR SELECT USING (auth.role() = 'authenticated');
 
 -- ==========================================
 -- 5. POLICIES: TABEL public.mata_pelajaran (Master Data)
 -- ==========================================
--- Super Admin: kelola mata pelajaran
+DROP POLICY IF EXISTS "Super Admin manage mapel" ON public.mata_pelajaran;
 CREATE POLICY "Super Admin manage mapel" ON public.mata_pelajaran
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- User terautentikasi boleh baca mata pelajaran
+DROP POLICY IF EXISTS "Authenticated users read mapel" ON public.mata_pelajaran;
 CREATE POLICY "Authenticated users read mapel" ON public.mata_pelajaran
     FOR SELECT USING (auth.role() = 'authenticated');
 
 -- ==========================================
 -- 6. POLICIES: TABEL public.ustadz_pengampu
 -- ==========================================
--- Super Admin: kelola plotting pengampu
+DROP POLICY IF EXISTS "Super Admin manage pengampu" ON public.ustadz_pengampu;
 CREATE POLICY "Super Admin manage pengampu" ON public.ustadz_pengampu
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- Ustadz baca own assignments
+DROP POLICY IF EXISTS "Ustadz read own assignments" ON public.ustadz_pengampu;
 CREATE POLICY "Ustadz read own assignments" ON public.ustadz_pengampu
     FOR SELECT USING (ustadz_id = auth.uid());
 
 -- ==========================================
 -- 7. POLICIES: TABEL public.santri
 -- ==========================================
--- Super Admin: kelola data santri
+DROP POLICY IF EXISTS "Super Admin manage santri" ON public.santri;
 CREATE POLICY "Super Admin manage santri" ON public.santri
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- Ustadz baca santri di kelas yang diampunya
+DROP POLICY IF EXISTS "Ustadz read santri in assigned classes" ON public.santri;
 CREATE POLICY "Ustadz read santri in assigned classes" ON public.santri
     FOR SELECT USING (
         public.get_my_role() = 'ustadz' AND
@@ -89,22 +89,22 @@ CREATE POLICY "Ustadz read santri in assigned classes" ON public.santri
         )
     );
 
--- Santri baca data sendiri
+DROP POLICY IF EXISTS "Santri read own data" ON public.santri;
 CREATE POLICY "Santri read own data" ON public.santri
     FOR SELECT USING (profile_id = auth.uid());
 
--- Wali baca data anak kandungnya
+DROP POLICY IF EXISTS "Wali read own child data" ON public.santri;
 CREATE POLICY "Wali read own child data" ON public.santri
     FOR SELECT USING (wali_profile_id = auth.uid());
 
 -- ==========================================
 -- 8. POLICIES: TABEL public.akademik_scores (KEAMANAN INTI)
 -- ==========================================
--- Super Admin: akses penuh pada nilai
+DROP POLICY IF EXISTS "Super Admin full access scores" ON public.akademik_scores;
 CREATE POLICY "Super Admin full access scores" ON public.akademik_scores
     FOR ALL USING (public.get_my_role() = 'super_admin');
 
--- Ustadz: kelola nilai hanya untuk kelas & mapel yang diampu
+DROP POLICY IF EXISTS "Ustadz manage scores for assigned class and mapel" ON public.akademik_scores;
 CREATE POLICY "Ustadz manage scores for assigned class and mapel" ON public.akademik_scores
     FOR ALL USING (
         public.get_my_role() = 'ustadz' AND
@@ -117,7 +117,7 @@ CREATE POLICY "Ustadz manage scores for assigned class and mapel" ON public.akad
         )
     );
 
--- Santri: baca own scores saja (read-only)
+DROP POLICY IF EXISTS "Santri read own scores" ON public.akademik_scores;
 CREATE POLICY "Santri read own scores" ON public.akademik_scores
     FOR SELECT USING (
         public.get_my_role() = 'santri' AND
@@ -128,7 +128,7 @@ CREATE POLICY "Santri read own scores" ON public.akademik_scores
         )
     );
 
--- Wali Santri: baca scores anak kandungnya saja (read-only)
+DROP POLICY IF EXISTS "Wali read child scores" ON public.akademik_scores;
 CREATE POLICY "Wali read child scores" ON public.akademik_scores
     FOR SELECT USING (
         public.get_my_role() = 'wali_santri' AND
