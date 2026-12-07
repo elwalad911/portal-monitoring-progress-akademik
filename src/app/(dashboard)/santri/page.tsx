@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, Calendar, BookOpen, Award, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { sortSemestersDesc } from "@/lib/utils/semester";
 
 interface ScoreSummary {
   total_mapel: number;
@@ -102,7 +103,9 @@ export default function SantriDashboard() {
         .eq("santri_id", santri?.id)
         .order("semester", { ascending: false });
       if (!semestersError && semestersData) {
-        const uniqueSemesters = [...new Set(semestersData.map(s => s.semester))];
+        const uniqueSemesters = sortSemestersDesc([
+          ...new Set(semestersData.map((s) => s.semester)),
+        ]);
         setSemesters(uniqueSemesters);
         if (uniqueSemesters.length > 0 && !selectedSemester) {
           setSelectedSemester(uniqueSemesters[0]);
@@ -121,8 +124,7 @@ export default function SantriDashboard() {
             mata_pelajaran (nama_mapel, kategori)
           `)
           .eq("santri_id", santri.id)
-          .eq("semester", selectedSemester)
-          .order("mata_pelajaran", { ascending: true });
+          .eq("semester", selectedSemester);
 
         if (scoresError) {
           console.error("Error fetching scores:", scoresError);
@@ -131,7 +133,13 @@ export default function SantriDashboard() {
         }
 
         // Type assertion untuk scores
-        const scores = scoresRaw as RawScore[];
+        const scores = (scoresRaw as RawScore[])
+          .slice()
+          .sort((a, b) =>
+            (getMataPelajaran(a.mata_pelajaran)?.nama_mapel || "").localeCompare(
+              getMataPelajaran(b.mata_pelajaran)?.nama_mapel || ""
+            )
+          );
 
         // Calculate summary
         if (scores && scores.length > 0) {

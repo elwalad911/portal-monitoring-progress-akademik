@@ -3,21 +3,35 @@ import { createServerClient } from "@/lib/supabase/server";
 export default async function UstadzDashboardPage() {
   const supabase = createServerClient();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role, email")
+    .eq("id", user?.id)
     .single();
 
   // Ambil pengampu ustadz yang login
-  const { data: user } = await supabase.auth.getUser();
   const { data: pengampu } = await supabase
     .from("ustadz_pengampu")
     .select(`
       *,
-      mata_pelajaran (kode_mapel, nama_mapel, kategori, kkm),
-      kelas (nama_kelas, tingkat)
+      mata_pelajaran (id, kode_mapel, nama_mapel, kategori, kkm),
+      kelas (id, nama_kelas, tingkat)
     `)
-    .eq("ustadz_id", user?.user?.id);
+    .eq("ustadz_id", user?.id);
+
+  const kelasIds = [...new Set((pengampu ?? []).map((p) => p.kelas_id))];
+  const mapelIds = [...new Set((pengampu ?? []).map((p) => p.mapel_id))];
+
+  const { count: totalSantri } = kelasIds.length
+    ? await supabase
+        .from("santri")
+        .select("*", { count: "exact", head: true })
+        .in("kelas_id", kelasIds)
+    : { count: 0 };
 
   return (
     <div className="space-y-6">
@@ -34,7 +48,7 @@ export default async function UstadzDashboardPage() {
             Total Kelas Diampu
           </div>
           <div className="text-3xl font-bold text-slate-900 mt-1">
-            {pengampu?.length ?? 0}
+            {kelasIds.length}
           </div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-6">
@@ -42,9 +56,7 @@ export default async function UstadzDashboardPage() {
             Total Mata Pelajaran
           </div>
           <div className="text-3xl font-bold text-slate-900 mt-1">
-            {
-              new Set(pengampu?.map((p) => p.mata_pelajaran.id)).size ?? 0
-            }
+            {mapelIds.length}
           </div>
         </div>
         <div className="bg-white border border-slate-200 rounded-xl p-6">
@@ -52,9 +64,7 @@ export default async function UstadzDashboardPage() {
             Total Santri Tercatat
           </div>
           <div className="text-3xl font-bold text-slate-900 mt-1">
-            {
-              new Set(pengampu?.flatMap((p) => p.kelas_id)).size ?? 0
-            }
+            {totalSantri ?? 0}
           </div>
         </div>
       </div>

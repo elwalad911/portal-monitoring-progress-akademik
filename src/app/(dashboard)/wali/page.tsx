@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, BookOpen, Award, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { sortSemestersDesc } from "@/lib/utils/semester";
 
 interface WaliSummary {
   total_anak: number;
@@ -24,12 +25,14 @@ interface Child {
 // Helper untuk mapping data dari Supabase query
 function mapSantriToChild(data: any): Child | null {
   if (!data) return null;
+  const profile = Array.isArray(data.profiles) ? data.profiles[0] : data.profiles;
+  const kelas = Array.isArray(data.kelas) ? data.kelas[0] : data.kelas;
   return {
     id: data.id,
     profile_id: data.profile_id,
     nis: data.nis,
-    full_name: data.profiles?.[0]?.full_name || "",
-    kelas_nama: data.kelas?.[0]?.nama_kelas || "",
+    full_name: profile?.full_name || "",
+    kelas_nama: kelas?.nama_kelas || "",
   };
 }
 
@@ -104,10 +107,10 @@ export default function WaliDashboard() {
           profile_id,
           nis,
           profiles!santri_profile_id_fkey(full_name),
-          kelas:kelas_id (nama_kelas)
+          kelas:kelas (nama_kelas)
         `)
         .eq("wali_profile_id", user.id)
-        .order("profiles!santri_profile_id_fkey(full_name)");
+        .order("nis");
 
       if (santriError) {
         console.error("Error fetching children:", santriError);
@@ -131,7 +134,9 @@ export default function WaliDashboard() {
         .order("semester", { ascending: false });
 
       if (!semestersError && semestersData) {
-        const uniqueSemesters = [...new Set(semestersData.map((s) => s.semester))];
+        const uniqueSemesters = sortSemestersDesc([
+          ...new Set(semestersData.map((s) => s.semester)),
+        ]);
         setSemesters(uniqueSemesters);
         if (uniqueSemesters.length > 0 && !selectedSemester) {
           setSelectedSemester(uniqueSemesters[0]);

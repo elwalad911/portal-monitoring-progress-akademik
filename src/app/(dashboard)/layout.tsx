@@ -1,4 +1,8 @@
-import { createBrowserClient } from "@supabase/ssr";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 
 const SIDEBAR_ITEMS: Record<string, Array<{ label: string; href: string; icon: string }>> = {
   super_admin: [
@@ -26,28 +30,63 @@ const SIDEBAR_ITEMS: Record<string, Array<{ label: string; href: string; icon: s
   ],
 };
 
-export default async function DashboardLayout({
+interface Profile {
+  full_name: string;
+  role: string;
+  email: string;
+}
+
+export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const router = useRouter();
+  const [profile, setProfile] = useState<Profile | null>(null);
 
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, role, email")
-    .eq("id", user?.id)
-    .single();
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("full_name, role, email")
+        .eq("id", user.id)
+        .single();
+
+      if (active) {
+        setProfile((data as Profile) || null);
+      }
+    }
+
+    loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleLogout() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  }
 
   const role = profile?.role || "santri";
   const navItems = SIDEBAR_ITEMS[role] || SIDEBAR_ITEMS.santri;
 
   return (
-    <div className="flex h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-slate-50">
       {/* Sidebar */}
       <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-slate-200 z-20">
         <div className="h-full flex flex-col">
@@ -77,7 +116,7 @@ export default async function DashboardLayout({
           <div className="p-4 border-t border-slate-200">
             <div className="p-3 bg-slate-50 rounded-lg">
               <p className="text-sm font-medium text-slate-900">
-                {profile?.full_name || "Pengguna"}
+                {profile?.full_name || "Memuat..."}
               </p>
               <p className="text-xs text-slate-500">{role}</p>
               <p className="text-xs text-slate-400 mt-1">
@@ -85,9 +124,7 @@ export default async function DashboardLayout({
               </p>
             </div>
             <button
-              onClick={() => {
-                // Logout handled by client component
-              }}
+              onClick={handleLogout}
               className="w-full mt-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
             >
               Keluar

@@ -1,8 +1,8 @@
-// Universal Supabase client - works both in Server and Client components
-// For Server Components, caller should provide cookies for session management
-// For Client Components, uses browser client with localStorage
+// Supabase client untuk Server Components, Server Actions, dan Route Handlers.
+// Menggunakan cookie Next.js agar sesi login ikut terbaca di server.
 
-import { createBrowserClient } from "@supabase/ssr";
+import { createServerClient as createSupabaseServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
 export function createServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,7 +12,23 @@ export function createServerClient() {
     throw new Error("Supabase URL dan Key harus di-set");
   }
 
-  // Always return browser client for universal compatibility
-  // Session management via localStorage (NextAuth pattern)
-  return createBrowserClient(url, key);
+  const cookieStore = cookies();
+
+  return createSupabaseServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet: { name: string; value: string; options?: any }[]) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            cookieStore.set(name, value, options);
+          });
+        } catch {
+          // Dipanggil dari Server Component (read-only cookie) — abaikan.
+          // Refresh sesi ditangani middleware.
+        }
+      },
+    },
+  });
 }

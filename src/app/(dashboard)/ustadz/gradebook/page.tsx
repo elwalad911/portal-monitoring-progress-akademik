@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { createServerClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/client";
 import { upsertScoresBatch, getScoresByKelasMapelSemester } from "@/lib/actions/scores";
-import { batchScoreSchema, type ScoreInput } from "@/lib/validations/scores";
+import { type ScoreInput } from "@/lib/validations/scores";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,12 +37,24 @@ interface KelasInfo {
   nama_kelas: string;
 }
 
+interface PengampuPair {
+  kelas_id: string;
+  mapel_id: string;
+}
+
+const ACTIVE_SEMESTER =
+  process.env.NEXT_PUBLIC_ACTIVE_SEMESTER || "Ganjil 2025/2026";
+
 export default function GradebookPage() {
   const [kelasOptions, setKelasOptions] = useState<KelasInfo[]>([]);
   const [mapelOptions, setMapelOptions] = useState<MapelInfo[]>([]);
+  const [pengampuPairs, setPengampuPairs] = useState<PengampuPair[]>([]);
   const [selectedKelasId, setSelectedKelasId] = useState<string>("");
   const [selectedMapelId, setSelectedMapelId] = useState<string>("");
   const [semester, setSemester] = useState("");
+  const [semesterOptions, setSemesterOptions] = useState<string[]>([
+    ACTIVE_SEMESTER,
+  ]);
   const [scores, setScores] = useState<SantriScore[]>([]);
   const [formData, setFormData] = useState<Record<string, ScoreInput>>({});
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +68,10 @@ export default function GradebookPage() {
   }, []);
 
   async function fetchInitialData() {
-    const supabase = createServerClient();
-    const { data: user } = await supabase.auth.getUser();
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
     const { data: pengampu } = await supabase
       .from("ustadz_pengampu")
@@ -66,7 +80,7 @@ export default function GradebookPage() {
         kelas (id, nama_kelas),
         mata_pelajaran (id, kode_mapel, nama_mapel, kategori, kkm)
       `)
-      .eq("ustadz_id", user?.user?.id);
+      .eq("ustadz_id", user?.id);
 
     const kelasMap = new Map<string, KelasInfo>();
     const mapelMap = new Map<string, MapelInfo>();
@@ -84,6 +98,27 @@ export default function GradebookPage() {
 
     setKelasOptions(Array.from(kelasMap.values()));
     setMapelOptions(Array.from(mapelMap.values()));
+    setPengampuPairs(
+      (pengampu ?? []).map((p) => ({
+        kelas_id: p.kelas_id,
+        mapel_id: p.mapel_id,
+      }))
+    );
+
+    // Dukung tautan "Input Nilai" dari dasbor:
+    // /ustadz/gradebook?kelas_id=...&mapel_id=...
+    const params = new URLSearchParams(window.location.search);
+    const kelasId = params.get("kelas_id") || "";
+    const mapelId = params.get("mapel_id") || "";
+    const validPair = (pengampu ?? []).some(
+      (p) => p.kelas_id === kelasId && p.mapel_id === mapelId
+    );
+
+    if (validPair) {
+      setSelectedKelasId(kelasId);
+      setSelectedMapelId(mapelId);
+      setSemester(ACTIVE_SEMESTER);
+    }
   }
 
   // Saat kelas atau mapel berubah, ambil data nilai yang sudah ada
@@ -98,27 +133,70 @@ export default function GradebookPage() {
     setSuccess(null);
 
     try {
-      const result = await getScoresByKelasMapelSemester({
-        kelas_id: selectedKelasId,
-        mapel_id: selectedMapelId,
-        semester,
-      });
+      const supabase = createClient();
+
+      // Ambil daftar santri di kelas (roster) + nilai yang sudah ada
+      const [{ data: santriRows, error: santriError }, result, { data: semesterRows }] =
+        await Promise.all([
+          supabase
+            .from("santri")
+            .select(`
+              id,
+              nis,
+              profiles!santri_profile_id_fkey (full_name)
+            `)
+            .eq("kelas_id", selectedKelasId)
+            .order("nis", { ascending: true }),
+          getScoresByKelasMapelSemester({
+            kelas_id: selectedKelasId,
+            mapel_id: selectedMapelId,
+            semester,
+          }),
+          supabase
+            .from("akademik_scores")
+            .select("semester, santri!inner(kelas_id)")
+            .eq("mapel_id", selectedMapelId)
+            .eq("santri.kelas_id", selectedKelasId),
+        ]);
+
+      if (santriError) {
+        setError(santriError.message);
+        return;
+      }
 
       if (result.error) {
         setError(result.error);
         return;
       }
 
-      const formatted: SantriScore[] = (result.data || []).map((s: any) => ({
-        id: s.id,
-        nis: s.santri?.nis || "-",
-        full_name: s.santri?.full_name || "-",
-        nilai_harian: Number(s.nilai_harian) || 0,
-        nilai_uts: Number(s.nilai_uts) || 0,
-        nilai_uas: Number(s.nilai_uas) || 0,
-        nilai_akhir: Number(s.nilai_akhir) || 0,
-        catatan: s.catatan || "",
-      }));
+      // Gabungkan semester aktif + semester yang sudah punya data
+      const optionSet = new Set<string>([ACTIVE_SEMESTER, semester]);
+      (semesterRows || []).forEach((row: any) => {
+        if (row.semester) optionSet.add(row.semester);
+      });
+      setSemesterOptions(Array.from(optionSet));
+
+      const scoreBySantri = new Map<string, any>();
+      (result.data || []).forEach((s: any) => scoreBySantri.set(s.santri_id, s));
+
+      // Tampilkan seluruh santri di kelas, termasuk yang belum punya nilai
+      const formatted: SantriScore[] = (santriRows || []).map((santri: any) => {
+        const profile = Array.isArray(santri.profiles)
+          ? santri.profiles[0]
+          : santri.profiles;
+        const existing = scoreBySantri.get(santri.id);
+
+        return {
+          id: santri.id,
+          nis: santri.nis || "-",
+          full_name: profile?.full_name || "-",
+          nilai_harian: Number(existing?.nilai_harian) || 0,
+          nilai_uts: Number(existing?.nilai_uts) || 0,
+          nilai_uas: Number(existing?.nilai_uas) || 0,
+          nilai_akhir: Number(existing?.nilai_akhir) || 0,
+          catatan: existing?.catatan || "",
+        };
+      });
 
       setScores(formatted);
 
@@ -197,9 +275,8 @@ export default function GradebookPage() {
         return;
       }
 
+      await loadScores();
       setSuccess("Semua nilai berhasil disimpan.");
-      setScores([]);
-      setFormData({});
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -244,8 +321,9 @@ export default function GradebookPage() {
                 id="mapel_id"
                 value={selectedMapelId}
                 onChange={(e) => {
-                  setSelectedMapelId(e.target.value);
-                  setSemester("");
+                  const value = e.target.value;
+                  setSelectedMapelId(value);
+                  setSemester(value ? ACTIVE_SEMESTER : "");
                   setScores([]);
                   setFormData({});
                 }}
@@ -254,7 +332,12 @@ export default function GradebookPage() {
               >
                 <option value="">Pilih mata pelajaran</option>
                 {mapelOptions
-                  .filter((m) => selectedKelasId && true) // semua mapel diampu
+                  .filter((m) =>
+                    pengampuPairs.some(
+                      (p) =>
+                        p.kelas_id === selectedKelasId && p.mapel_id === m.id
+                    )
+                  )
                   .map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.kode_mapel} — {m.nama_mapel}
@@ -264,7 +347,7 @@ export default function GradebookPage() {
             </div>
             <div className="flex-1">
               <Label htmlFor="semester">Semester</Label>
-              <Input
+              <select
                 id="semester"
                 value={semester}
                 onChange={(e) => {
@@ -272,9 +355,14 @@ export default function GradebookPage() {
                   setScores([]);
                   setFormData({});
                 }}
-                placeholder="Contoh: Ganjil 2025/2026"
+                className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 disabled={!selectedMapelId}
-              />
+              >
+                <option value="">Pilih semester</option>
+                {semesterOptions.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
             </div>
             {canSave && (
               <Button
@@ -307,8 +395,8 @@ export default function GradebookPage() {
       ) : scores.length === 0 ? (
         selectedKelasId && selectedMapelId && semester ? (
           <EmptyState
-            title="Belum ada data nilai"
-            description="Klik tombol di bawah untuk menambahkan nilai santri."
+            title="Belum ada santri di kelas ini"
+            description="Tambahkan data santri terlebih dahulu melalui menu admin."
             icon="📝"
           />
         ) : null

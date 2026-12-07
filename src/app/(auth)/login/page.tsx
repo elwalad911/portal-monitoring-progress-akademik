@@ -50,8 +50,25 @@ export default function LoginPage() {
       return;
     }
 
-    // Middleware akan redirect ke halaman home sesuai role
-    router.push("/dashboard");
+    // Arahkan ke halaman home sesuai role
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user?.id)
+      .single();
+
+    const roleHome: Record<string, string> = {
+      super_admin: "/admin",
+      ustadz: "/ustadz",
+      santri: "/santri",
+      wali_santri: "/wali",
+    };
+
+    router.push(roleHome[profile?.role || "santri"] || "/");
     router.refresh();
   }
 

@@ -77,8 +77,11 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 001_initial_schema.sql     # DDL Tabel, Trigger Auth, & Generated Columns
-│   │   └── 002_rls_policies.sql       # Kebijakan Row Level Security (RLS)
-│   └── seed.sql                       # Data dummy awal (Kelas & Mata Pelajaran)
+│   │   ├── 002_rls_policies.sql       # Kebijakan Row Level Security (RLS)
+│   │   ├── 003_seed_data.sql          # Seed data demo (idempotent, akun & nilai)
+│   │   ├── 004_grants.sql             # GRANT tabel untuk role authenticated
+│   │   └── 005_wali_profile_policy.sql# Policy wali membaca profil anak
+│   └── seed.sql                       # (deprecated) penunjuk ke 003_seed_data.sql
 ├── PRD.md   # Product Requirements Document
 ├── DATABASE.md                        # Dokumentasi ERD & Kamus Data
 ├── API.md               # Kontrak REST API & Format JSON
@@ -105,7 +108,11 @@ npm install
 1. Buka **SQL Editor** di Dashboard Supabase Anda.
 2. Jalankan isi file `supabase/migrations/001_initial_schema.sql` untuk membuat tabel, indeks, *generated column*, dan *trigger*.
 3. Jalankan isi file `supabase/migrations/002_rls_policies.sql` untuk mengaktifkan keamanan **Row Level Security (RLS)**.
-4. Jalankan `supabase/seed.sql` untuk mengisi master data awal (Kelas & Mata Pelajaran).
+4. Jalankan `supabase/migrations/004_grants.sql` agar role `authenticated` punya akses tabel (tanpa ini muncul error `42501 permission denied`).
+5. Jalankan `supabase/migrations/005_wali_profile_policy.sql` agar wali dapat membaca profil anaknya.
+6. Jalankan `supabase/migrations/003_seed_data.sql` untuk mengisi seluruh data demo (kelas, mapel, akun auth, santri, pengampu, dan nilai).
+
+> Seed `003_seed_data.sql` bersifat **idempotent** dan aman dijalankan ulang. File ini juga membuat akun demo langsung di `auth.users`, jadi tidak perlu registrasi manual.
 
 ### 4. Konfigurasi Environment Variables
 Salin contoh environment atau buat file `.env.local` di root proyek:
@@ -114,7 +121,11 @@ NEXT_PUBLIC_SUPABASE_URL=https://<PROJECT_REF>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<SUPABASE_ANON_KEY>
 
 NEXT_PUBLIC_APP_NAME="Portal Monitoring Akademik Santri"
-NEXT_PUBLIC_ACTIVE_SEMESTER="Ganjil 2026/2027"
+NEXT_PUBLIC_ACTIVE_SEMESTER="Ganjil 2025/2026"
+
+# Opsional — hanya dibutuhkan bila Super Admin membuat akun santri baru dari UI.
+# Tanpa key ini, santri hanya bisa ditambahkan untuk akun yang sudah terdaftar.
+SUPABASE_SERVICE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
 ```
 
 ### 5. Jalankan Server Pengembangan
@@ -132,10 +143,12 @@ Untuk keperluan evaluasi dan demonstrasi sistem, gunakan kredensial akun uji ber
 | Peran (`Role`) | Email Login | Ruang Lingkup Akses |
 | :--- | :--- | :--- |
 | **Super Admin** | `admin@pesantren.id` | Akses penuh seluruh master data, plotting guru, & dasbor global. |
-| **Ustadz** | `ustadz.ahmad@pesantren.id` | Mengampu mapel *Nahwu* di kelas `1-B` (hanya bisa input nilai kelas tersebut). |
+| **Ustadz** | `ustadz.ahmad@pesantren.id` | Mengampu *Nahwu*, *Fiqih*, *Tahfidz* di `1-B` dan *Nahwu* di `2-A`. |
+| **Ustadz** | `ustadz.siti@pesantren.id` | Mengampu *Matematika*, *Bahasa Inggris*, *IPA* di `1-B` dan *Matematika*, *Bahasa Inggris* di `2-A`. |
 | **Wali Santri** | `wali.budi@pesantren.id` | Orang tua dari **Muhammad Zaki** (hanya dapat melihat nilai Zaki). |
-| **Santri A** | `santri.zaki@pesantren.id` | Melihat nilai diri sendiri (*Read-Only*). |
-| **Santri B** | `santri.farhan@pesantren.id` | Santri lain di kelas berbeda (untuk uji isolasi data antar-user). |
+| **Wali Santri** | `wali.aminah@pesantren.id` | Orang tua dari **Farhan Maulana** (hanya dapat melihat nilai Farhan). |
+| **Santri A** | `santri.zaki@pesantren.id` | Melihat nilai diri sendiri (*Read-Only*), kelas `1-B`. |
+| **Santri B** | `santri.farhan@pesantren.id` | Santri lain di kelas `2-A` (untuk uji isolasi data antar-user). |
 
 ### Skenario Uji Keamanan yang Divalidasi:
 1. **Valid Parent Access:** Login sebagai `wali.budi@pesantren.id` $\rightarrow$ Sistem menampilkan nilai **Muhammad Zaki** (`HTTP 200`).

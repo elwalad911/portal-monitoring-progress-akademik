@@ -4,7 +4,10 @@ import { createServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { batchScoreSchema, type BatchScoreInput } from "@/lib/validations/scores";
 
-const supabase = createServerClient();
+// Supabase client dibuat per-request (cookies() hanya valid di dalam request)
+function db() {
+  return createServerClient();
+}
 
 // ==========================================
 // Aksi Upsert Batch Nilai Akademik
@@ -15,19 +18,34 @@ export async function upsertScoresBatch(scores: BatchScoreInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  // Gunakan data langsung dari validasi
+  const supabase = db();
+
+  // ustadz_id wajib (NOT NULL) dan diambil dari sesi login, bukan dari client
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { error: "Anda tidak terautentikasi. Silakan login ulang." };
+  }
+
   // nilai_akhir tidak ada di input schema (GENERATED COLUMN di database)
-  const payload = validated.data;
+  const payload = validated.data.map((score) => ({
+    ...score,
+    ustadz_id: user.id,
+  }));
 
   const { error } = await supabase.from("akademik_scores").upsert(payload, {
     onConflict: "santri_id,mapel_id,semester",
   });
 
   if (error) {
-    // Kode error 42501 = RLS violation
+    // Kode error 42501 = RLS / privilege violation
     if (error.code === "42501") {
       return {
-        error: "Akses ditolak: Anda tidak memiliki wewenang menginput nilai untuk kelas atau mata pelajaran ini.",
+        error:
+          "Akses ditolak: Anda tidak memiliki wewenang menginput nilai untuk kelas atau mata pelajaran ini.",
         code: "RLS_POLICY_VIOLATION",
       };
     }
@@ -35,6 +53,8 @@ export async function upsertScoresBatch(scores: BatchScoreInput) {
   }
 
   revalidatePath("/ustadz/gradebook");
+  revalidatePath("/santri");
+  revalidatePath("/wali");
   return { success: true };
 }
 
@@ -50,14 +70,19 @@ export async function getScoresByKelasMapelSemester({
   mapel_id: string;
   semester: string;
 }) {
+  const supabase = db();
+
   const { data, error } = await supabase
     .from("akademik_scores")
     .select(`
       *,
       santri:akademik_scores_santri_id_fkey (
+        id,
         nis,
-        full_name,
-        kelas_id
+        kelas_id,
+        profiles!santri_profile_id_fkey (
+          full_name
+        )
       ),
       mata_pelajaran (
         kode_mapel,
@@ -67,7 +92,7 @@ export async function getScoresByKelasMapelSemester({
       )
     `)
     .eq("semester", semester)
-    .order("santri(full_name)", { ascending: true });
+    .eq("mapel_id", mapel_id);
 
   if (error) {
     return { error: error.message, data: [] };
@@ -75,9 +100,11 @@ export async function getScoresByKelasMapelSemester({
 
   // Filter di sisi aplikasi untuk memastikan hanya santri di kelas yang diminta
   // (RLS di database juga akan membantu, tapi filter tambahan untuk keamanan)
-  const filtered = (data || []).filter(
-    (row: any) => row.santri?.kelas_id === kelas_id
-  );
+  const filtered = (data || [])
+    .filter((row: any) => row.santri?.kelas_id === kelas_id)
+    .sort((a: any, b: any) =>
+      String(a.santri?.nis || "").localeCompare(String(b.santri?.nis || ""))
+    );
 
   return { data: filtered, error: null };
 }
@@ -92,6 +119,8 @@ export async function getScoresBySantri({
   santri_id: string;
   semester?: string;
 }) {
+  const supabase = db();
+
   let query = supabase
     .from("akademik_scores")
     .select(`

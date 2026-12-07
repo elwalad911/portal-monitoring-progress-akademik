@@ -17,7 +17,9 @@ interface KelasDiampu {
 export default async function UstadzKelasPage() {
   const supabase = createServerClient();
 
-  const { data: user } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const { data: pengampu } = await supabase
     .from("ustadz_pengampu")
@@ -26,7 +28,7 @@ export default async function UstadzKelasPage() {
       kelas (id, nama_kelas, tingkat, tahun_ajaran),
       mata_pelajaran (id, kode_mapel, nama_mapel, kategori, kkm)
     `)
-    .eq("ustadz_id", user?.user?.id);
+    .eq("ustadz_id", user?.id);
 
   // Kelompokkan per kelas
   const kelasMap = new Map<string, KelasDiampu>();

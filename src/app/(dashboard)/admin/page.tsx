@@ -8,11 +8,16 @@ export default async function AdminDashboardPage() {
     { count: totalMapel },
     { count: totalSantri },
     { count: totalUstadz },
+    { count: totalPengampu },
   ] = await Promise.all([
-    supabase.from("kelas").select("*", { head: true }),
-    supabase.from("mata_pelajaran").select("*", { head: true }),
-    supabase.from("santri").select("*", { head: true }),
-    supabase.from("profiles").select("*", { head: true }).eq("role", "ustadz"),
+    supabase.from("kelas").select("*", { count: "exact", head: true }),
+    supabase.from("mata_pelajaran").select("*", { count: "exact", head: true }),
+    supabase.from("santri").select("*", { count: "exact", head: true }),
+    supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("role", "ustadz"),
+    supabase.from("ustadz_pengampu").select("*", { count: "exact", head: true }),
   ]);
 
   return (
@@ -55,6 +60,14 @@ export default async function AdminDashboardPage() {
           </div>
           <div className="text-3xl font-bold text-slate-900 mt-1">
             {totalUstadz ?? 0}
+          </div>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-6">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Plotting Pengampu
+          </div>
+          <div className="text-3xl font-bold text-slate-900 mt-1">
+            {totalPengampu ?? 0}
           </div>
         </div>
       </div>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createServerClient } from "@/lib/supabase/server";
+import { useState, useEffect, useCallback } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { createSantri, updateSantri, deleteSantri } from "@/lib/actions/master";
-import { santriSchema, type SantriInput } from "@/lib/validations/master";
+import { type SantriInput } from "@/lib/validations/master";
 import { DataTable } from "@/components/shared/data-table";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { Button } from "@/components/ui/button";
@@ -31,28 +31,70 @@ interface WaliOption {
   full_name: string;
 }
 
-export default async function SantriPage() {
-  const supabase = createServerClient();
+export default function SantriPage() {
+  const [santriData, setSantriData] = useState<SantriRow[]>([]);
+  const [kelasOptions, setKelasOptions] = useState<KelasOption[]>([]);
+  const [waliOptions, setWaliOptions] = useState<WaliOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
 
-  const { data: santriData } = await supabase
-    .from("santri")
-    .select(`
-      *,
-      kelas (nama_kelas),
-      wali:profiles!santri_wali_profile_id_fkey (full_name)
-    `)
-    .order("created_at", { ascending: false });
+  const loadSantri = useCallback(async () => {
+    const supabase = createClient();
 
-  const { data: kelasOptions } = await supabase
-    .from("kelas")
-    .select("id, nama_kelas")
-    .order("nama_kelas");
+    const [{ data: santriList }, { data: kelasList }, { data: waliList }] =
+      await Promise.all([
+        supabase
+          .from("santri")
+          .select(`
+            *,
+            profiles!santri_profile_id_fkey (full_name, email),
+            kelas (nama_kelas),
+            wali:profiles!santri_wali_profile_id_fkey (full_name)
+          `)
+          .order("created_at", { ascending: false }),
+        supabase.from("kelas").select("id, nama_kelas").order("nama_kelas"),
+        supabase
+          .from("profiles")
+          .select("id, full_name")
+          .eq("role", "wali_santri")
+          .order("full_name"),
+      ]);
 
-  const { data: waliOptions } = await supabase
-    .from("profiles")
-    .select("id, full_name")
-    .eq("role", "wali_santri")
-    .order("full_name");
+    const mapped: SantriRow[] = (santriList || []).map((s: any) => {
+      const profile = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+      const kelas = Array.isArray(s.kelas) ? s.kelas[0] : s.kelas;
+      const wali = Array.isArray(s.wali) ? s.wali[0] : s.wali;
+
+      return {
+        id: s.id,
+        nis: s.nis,
+        full_name: profile?.full_name || "-",
+        email: profile?.email || "-",
+        kelas_nama_kelas: kelas?.nama_kelas || "-",
+        wali_full_name: wali?.full_name || "-",
+        created_at: s.created_at,
+      };
+    });
+
+    setSantriData(mapped);
+    setKelasOptions(kelasList || []);
+    setWaliOptions(waliList || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadSantri();
+  }, [loadSantri]);
+
+  async function handleDelete(id: string) {
+    const result = await deleteSantri(id);
+    if (result?.error) {
+      setPageError(result.error);
+      return;
+    }
+    setPageError(null);
+    await loadSantri();
+  }
 
   const columns = [
     { key: "nis", label: "NIS" },
@@ -81,15 +123,22 @@ export default async function SantriPage() {
         <SantriForm
           kelasOptions={kelasOptions || []}
           waliOptions={waliOptions || []}
+          onSaved={loadSantri}
         />
       </div>
 
-      {santriData ? (
+      {pageError && (
+        <div className="p-2 rounded bg-red-50 text-red-700 text-sm">
+          {pageError}
+        </div>
+      )}
+
+      {!loading ? (
         <DataTable<SantriRow>
           columns={columns}
           data={santriData}
           idExtractor={(row) => row.id}
-          onDelete={deleteSantri}
+          onDelete={handleDelete}
         />
       ) : (
         <LoadingSkeleton height="400px" />
@@ -101,9 +150,11 @@ export default async function SantriPage() {
 function SantriForm({
   kelasOptions,
   waliOptions,
+  onSaved,
 }: {
   kelasOptions: KelasOption[];
   waliOptions: WaliOption[];
+  onSaved?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -146,6 +197,7 @@ function SantriForm({
     setIsOpen(false);
     setEditingId(null);
     setFormData({ nis: "", full_name: "", email: "", kelas_id: "", wali_profile_id: null });
+    onSaved?.();
   }
 
   return (

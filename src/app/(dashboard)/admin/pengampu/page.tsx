@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createServerClient } from "@/lib/supabase/server";
+import { useState, useEffect, useCallback } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { createPengampu, deletePengampu } from "@/lib/actions/master";
-import { pengampuSchema, type PengampuInput } from "@/lib/validations/master";
+import { type PengampuInput } from "@/lib/validations/master";
 import { DataTable } from "@/components/shared/data-table";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { Button } from "@/components/ui/button";
@@ -35,34 +35,75 @@ interface KelasOption {
   nama_kelas: string;
 }
 
-export default async function PengampuPage() {
-  const supabase = createServerClient();
+export default function PengampuPage() {
+  const [pengampuData, setPengampuData] = useState<PengampuRow[]>([]);
+  const [ustadzOptions, setUstadzOptions] = useState<UstadzOption[]>([]);
+  const [mapelOptions, setMapelOptions] = useState<MapelOption[]>([]);
+  const [kelasOptions, setKelasOptions] = useState<KelasOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
 
-  const { data: pengampuData } = await supabase
-    .from("ustadz_pengampu")
-    .select(`
-      *,
-      ustadz:profiles!ustadz_pengampu_ustadz_id_fkey (full_name),
-      mapel:mata_pelajaran (kode_mapel, nama_mapel),
-      kelas (nama_kelas)
-    `)
-    .order("created_at", { ascending: false });
+  const loadPengampu = useCallback(async () => {
+    const supabase = createClient();
 
-  const { data: ustadzOptions } = await supabase
-    .from("profiles")
-    .select("id, full_name")
-    .eq("role", "ustadz")
-    .order("full_name");
+    const [
+      { data: pengampuList },
+      { data: ustadzList },
+      { data: mapelList },
+      { data: kelasList },
+    ] = await Promise.all([
+      supabase.from("ustadz_pengampu").select(`
+        *,
+        ustadz:profiles!ustadz_pengampu_ustadz_id_fkey (full_name),
+        mapel:mata_pelajaran (kode_mapel, nama_mapel),
+        kelas (nama_kelas)
+      `),
+      supabase
+        .from("profiles")
+        .select("id, full_name")
+        .eq("role", "ustadz")
+        .order("full_name"),
+      supabase
+        .from("mata_pelajaran")
+        .select("id, kode_mapel, nama_mapel")
+        .order("nama_mapel"),
+      supabase.from("kelas").select("id, nama_kelas").order("nama_kelas"),
+    ]);
 
-  const { data: mapelOptions } = await supabase
-    .from("mata_pelajaran")
-    .select("id, kode_mapel, nama_mapel")
-    .order("nama_mapel");
+    const mapped: PengampuRow[] = (pengampuList || []).map((p: any) => {
+      const ustadz = Array.isArray(p.ustadz) ? p.ustadz[0] : p.ustadz;
+      const mapel = Array.isArray(p.mapel) ? p.mapel[0] : p.mapel;
+      const kelas = Array.isArray(p.kelas) ? p.kelas[0] : p.kelas;
 
-  const { data: kelasOptions } = await supabase
-    .from("kelas")
-    .select("id, nama_kelas")
-    .order("nama_kelas");
+      return {
+        id: p.id,
+        ustadz_full_name: ustadz?.full_name || "-",
+        mapel_kode_mapel: mapel?.kode_mapel || "-",
+        mapel_nama_mapel: mapel?.nama_mapel || "-",
+        kelas_nama_kelas: kelas?.nama_kelas || "-",
+      };
+    });
+
+    setPengampuData(mapped);
+    setUstadzOptions(ustadzList || []);
+    setMapelOptions(mapelList || []);
+    setKelasOptions(kelasList || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadPengampu();
+  }, [loadPengampu]);
+
+  async function handleDelete(id: string) {
+    const result = await deletePengampu(id);
+    if (result?.error) {
+      setPageError(result.error);
+      return;
+    }
+    setPageError(null);
+    await loadPengampu();
+  }
 
   const columns = [
     { key: "ustadz_full_name", label: "Ustadz" },
@@ -90,15 +131,22 @@ export default async function PengampuPage() {
           ustadzOptions={ustadzOptions || []}
           mapelOptions={mapelOptions || []}
           kelasOptions={kelasOptions || []}
+          onSaved={loadPengampu}
         />
       </div>
 
-      {pengampuData ? (
+      {pageError && (
+        <div className="p-2 rounded bg-red-50 text-red-700 text-sm">
+          {pageError}
+        </div>
+      )}
+
+      {!loading ? (
         <DataTable<PengampuRow>
           columns={columns}
           data={pengampuData}
           idExtractor={(row) => row.id}
-          onDelete={deletePengampu}
+          onDelete={handleDelete}
         />
       ) : (
         <LoadingSkeleton height="400px" />
@@ -111,10 +159,12 @@ function PengampuForm({
   ustadzOptions,
   mapelOptions,
   kelasOptions,
+  onSaved,
 }: {
   ustadzOptions: UstadzOption[];
   mapelOptions: MapelOption[];
   kelasOptions: KelasOption[];
+  onSaved?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [formData, setFormData] = useState<PengampuInput>({
@@ -148,6 +198,7 @@ function PengampuForm({
 
     setIsOpen(false);
     setFormData({ ustadz_id: "", mapel_id: "", kelas_id: "" });
+    onSaved?.();
   }
 
   return (

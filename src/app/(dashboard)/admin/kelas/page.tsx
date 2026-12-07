@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { createServerClient } from "@/lib/supabase/server";
-import { createMapel, updateMapel, deleteMapel } from "@/lib/actions/master";
-import { mapelSchema, type MapelInput } from "@/lib/validations/master";
+import { useState, useEffect, useCallback } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { createKelas, updateKelas, deleteKelas } from "@/lib/actions/master";
+import { type KelasInput } from "@/lib/validations/master";
 import { DataTable } from "@/components/shared/data-table";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { Button } from "@/components/ui/button";
@@ -11,27 +11,47 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-interface MapelRow {
+interface KelasRow {
   id: string;
-  kode_mapel: string;
-  nama_mapel: string;
-  kategori: string;
-  kkm: number;
+  nama_kelas: string;
+  tingkat: number;
+  tahun_ajaran: string;
   created_at: string;
 }
 
-export default async function MapelPage() {
-  const supabase = createServerClient();
-  const { data: mapelData } = await supabase
-    .from("mata_pelajaran")
-    .select("*")
-    .order("created_at", { ascending: false });
+export default function KelasPage() {
+  const [kelasData, setKelasData] = useState<KelasRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
+
+  const loadKelas = useCallback(async () => {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("kelas")
+      .select("*")
+      .order("created_at", { ascending: false });
+    setKelasData(data || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadKelas();
+  }, [loadKelas]);
+
+  async function handleDelete(id: string) {
+    const result = await deleteKelas(id);
+    if (result?.error) {
+      setPageError(result.error);
+      return;
+    }
+    setPageError(null);
+    await loadKelas();
+  }
 
   const columns = [
-    { key: "kode_mapel", label: "Kode Mapel" },
-    { key: "nama_mapel", label: "Nama Mata Pelajaran" },
-    { key: "kategori", label: "Kategori" },
-    { key: "kkm", label: "KKM" },
+    { key: "nama_kelas", label: "Nama Kelas" },
+    { key: "tingkat", label: "Tingkat" },
+    { key: "tahun_ajaran", label: "Tahun Ajaran" },
     { key: "created_at", label: "Dibuat Pada" },
   ];
 
@@ -41,24 +61,30 @@ export default async function MapelPage() {
         <div>
           <Card>
             <CardHeader>
-              <CardTitle>Manajemen Mata Pelajaran</CardTitle>
+              <CardTitle>Manajemen Kelas</CardTitle>
             </CardHeader>
             <CardContent className="py-0">
               <p className="text-sm text-muted-foreground">
-                Kelola data mata pelajaran Umum dan Diniyah beserta KKM.
+                Kelola data rombongan belajar santri.
               </p>
             </CardContent>
           </Card>
         </div>
-        <MapelForm />
+        <KelasForm onSaved={loadKelas} />
       </div>
 
-      {mapelData ? (
-        <DataTable<MapelRow>
+      {pageError && (
+        <div className="p-2 rounded bg-red-50 text-red-700 text-sm">
+          {pageError}
+        </div>
+      )}
+
+      {!loading ? (
+        <DataTable<KelasRow>
           columns={columns}
-          data={mapelData}
+          data={kelasData}
           idExtractor={(row) => row.id}
-          onDelete={deleteMapel}
+          onDelete={handleDelete}
         />
       ) : (
         <LoadingSkeleton height="400px" />
@@ -67,14 +93,13 @@ export default async function MapelPage() {
   );
 }
 
-function MapelForm() {
+function KelasForm({ onSaved }: { onSaved?: () => void }) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<MapelInput>({
-    kode_mapel: "",
-    nama_mapel: "",
-    kategori: "UMUM",
-    kkm: 70,
+  const [formData, setFormData] = useState<KelasInput>({
+    nama_kelas: "",
+    tingkat: 1,
+    tahun_ajaran: "",
   });
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -92,8 +117,8 @@ function MapelForm() {
     setError(null);
 
     const result = editingId
-      ? await updateMapel(editingId, formData)
-      : await createMapel(formData);
+      ? await updateKelas(editingId, formData)
+      : await createKelas(formData);
 
     setIsLoading(false);
 
@@ -104,7 +129,8 @@ function MapelForm() {
 
     setIsOpen(false);
     setEditingId(null);
-    setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
+    setFormData({ nama_kelas: "", tingkat: 1, tahun_ajaran: "" });
+    onSaved?.();
   }
 
   return (
@@ -112,11 +138,11 @@ function MapelForm() {
       <Button
         onClick={() => {
           setEditingId(null);
-          setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
+          setFormData({ nama_kelas: "", tingkat: 1, tahun_ajaran: "" });
           setIsOpen(true);
         }}
       >
-        + Tambah Mata Pelajaran
+        + Tambah Kelas
       </Button>
 
       {isOpen && (
@@ -124,7 +150,7 @@ function MapelForm() {
           <Card className="w-full max-w-md bg-white shadow-xl">
             <CardHeader>
               <CardTitle>
-                {editingId ? "Edit Mata Pelajaran" : "Tambah Mata Pelajaran"}
+                {editingId ? "Edit Kelas" : "Tambah Kelas"}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -135,52 +161,38 @@ function MapelForm() {
               )}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="kode_mapel">Kode Mapel</Label>
+                  <Label htmlFor="nama_kelas">Nama Kelas</Label>
                   <Input
-                    id="kode_mapel"
-                    value={formData.kode_mapel}
+                    id="nama_kelas"
+                    value={formData.nama_kelas}
                     onChange={(e) =>
-                      setFormData({ ...formData, kode_mapel: e.target.value })
+                      setFormData({ ...formData, nama_kelas: e.target.value })
                     }
-                    placeholder="Contoh: DIN-NHW01"
+                    placeholder="Contoh: 1-B"
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="nama_mapel">Nama Mata Pelajaran</Label>
+                  <Label htmlFor="tingkat">Tingkat</Label>
                   <Input
-                    id="nama_mapel"
-                    value={formData.nama_mapel}
-                    onChange={(e) =>
-                      setFormData({ ...formData, nama_mapel: e.target.value })
-                    }
-                    placeholder="Contoh: Nahwu (Al-Ajurrumiyah)"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="kategori">Kategori</Label>
-                  <select
-                    id="kategori"
-                    value={formData.kategori}
-                    onChange={(e) =>
-                      setFormData({ ...formData, kategori: e.target.value as "UMUM" | "DINIYAH" })
-                    }
-                    className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  >
-                    <option value="UMUM">UMUM</option>
-                    <option value="DINIYAH">DINIYAH</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="kkm">KKM (Kriteria Ketuntasan Minimal)</Label>
-                  <Input
-                    id="kkm"
+                    id="tingkat"
                     type="number"
-                    value={formData.kkm}
-                    onChange={(e) => setFormData({ ...formData, kkm: Number(e.target.value) })}
-                    placeholder="Contoh: 75"
+                    value={formData.tingkat}
+                    onChange={(e) =>
+                      setFormData({ ...formData, tingkat: Number(e.target.value) })
+                    }
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tahun_ajaran">Tahun Ajaran</Label>
+                  <Input
+                    id="tahun_ajaran"
+                    value={formData.tahun_ajaran}
+                    onChange={(e) =>
+                      setFormData({ ...formData, tahun_ajaran: e.target.value })
+                    }
+                    placeholder="Contoh: 2025/2026"
                     required
                   />
                 </div>

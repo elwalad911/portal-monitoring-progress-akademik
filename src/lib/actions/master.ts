@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import {
   kelasSchema,
@@ -13,7 +14,27 @@ import {
   type PengampuInput,
 } from "@/lib/validations/master";
 
-const supabase = createServerClient();
+// Supabase client dibuat per-request (cookies() hanya valid di dalam request)
+function db() {
+  return createServerClient();
+}
+
+// Client service role (khusus admin) untuk membuat akun auth santri.
+// Kembalikan null bila key belum dikonfigurasi.
+const PLACEHOLDER_SERVICE_KEY = "your_service_role_key_here";
+
+function adminDb() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_KEY;
+
+  if (!url || !key || key === PLACEHOLDER_SERVICE_KEY) {
+    return null;
+  }
+
+  return createSupabaseClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 // ==========================================
 // Aksi Kelas
@@ -24,7 +45,7 @@ export async function createKelas(data: KelasInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase.from("kelas").insert([validated.data]);
+  const { error } = await db().from("kelas").insert([validated.data]);
 
   if (error) {
     return { error: error.message };
@@ -40,7 +61,7 @@ export async function updateKelas(id: string, data: KelasInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase
+  const { error } = await db()
     .from("kelas")
     .update(validated.data)
     .eq("id", id);
@@ -54,7 +75,7 @@ export async function updateKelas(id: string, data: KelasInput) {
 }
 
 export async function deleteKelas(id: string) {
-  const { error } = await supabase.from("kelas").delete().eq("id", id);
+  const { error } = await db().from("kelas").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -73,7 +94,7 @@ export async function createMapel(data: MapelInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase.from("mata_pelajaran").insert([validated.data]);
+  const { error } = await db().from("mata_pelajaran").insert([validated.data]);
 
   if (error) {
     return { error: error.message };
@@ -89,7 +110,7 @@ export async function updateMapel(id: string, data: MapelInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase
+  const { error } = await db()
     .from("mata_pelajaran")
     .update(validated.data)
     .eq("id", id);
@@ -103,7 +124,7 @@ export async function updateMapel(id: string, data: MapelInput) {
 }
 
 export async function deleteMapel(id: string) {
-  const { error } = await supabase.from("mata_pelajaran").delete().eq("id", id);
+  const { error } = await db().from("mata_pelajaran").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -122,7 +143,65 @@ export async function createSantri(data: SantriInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase.from("santri").insert([validated.data]);
+  const { nis, full_name, email, kelas_id, wali_profile_id } = validated.data;
+  let profileId = validated.data.profile_id || null;
+
+  // profil.id terhubung ke auth.users, jadi santri baru harus punya akun auth.
+  if (!profileId) {
+    // 1) Pakai akun yang sudah terdaftar dengan email tersebut (tanpa service key).
+    const { data: existingProfile } = await db()
+      .from("profiles")
+      .select("id")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (existingProfile?.id) {
+      const { data: linked } = await db()
+        .from("santri")
+        .select("id")
+        .eq("profile_id", existingProfile.id)
+        .maybeSingle();
+
+      if (linked) {
+        return { error: "Akun dengan email ini sudah terdaftar sebagai santri." };
+      }
+
+      profileId = existingProfile.id;
+    } else {
+      // 2) Belum ada akun → butuh service role untuk membuat auth user.
+      const admin = adminDb();
+      if (!admin) {
+        return {
+          error:
+            "Belum bisa membuat akun santri: SUPABASE_SERVICE_KEY belum di-set di .env.local. " +
+            "Isi service role key, atau daftarkan akun santri terlebih dahulu.",
+        };
+      }
+
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email,
+        password: "Password123!",
+        email_confirm: true,
+        user_metadata: { full_name, role: "santri" },
+      });
+
+      if (createError || !created.user) {
+        return { error: createError?.message || "Gagal membuat akun santri" };
+      }
+
+      // Trigger handle_new_user membuat baris profiles secara otomatis.
+      profileId = created.user.id;
+    }
+  }
+
+  const { error } = await db().from("santri").insert([
+    {
+      profile_id: profileId,
+      kelas_id,
+      nis,
+      wali_profile_id: wali_profile_id || null,
+    },
+  ]);
 
   if (error) {
     return { error: error.message };
@@ -138,13 +217,41 @@ export async function updateSantri(id: string, data: SantriInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase
+  const { nis, full_name, email, kelas_id, wali_profile_id } = validated.data;
+
+  // Ambil profile_id milik santri agar nama bisa diperbarui di profiles
+  const { data: existing, error: findError } = await db()
     .from("santri")
-    .update(validated.data)
+    .select("profile_id")
+    .eq("id", id)
+    .single();
+
+  if (findError) {
+    return { error: findError.message };
+  }
+
+  const { error } = await db()
+    .from("santri")
+    .update({
+      nis,
+      kelas_id,
+      wali_profile_id: wali_profile_id || null,
+    })
     .eq("id", id);
 
   if (error) {
     return { error: error.message };
+  }
+
+  if (existing?.profile_id) {
+    const { error: profileError } = await db()
+      .from("profiles")
+      .update({ full_name, email })
+      .eq("id", existing.profile_id);
+
+    if (profileError) {
+      return { error: profileError.message };
+    }
   }
 
   revalidatePath("/admin/santri");
@@ -152,7 +259,7 @@ export async function updateSantri(id: string, data: SantriInput) {
 }
 
 export async function deleteSantri(id: string) {
-  const { error } = await supabase.from("santri").delete().eq("id", id);
+  const { error } = await db().from("santri").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -171,7 +278,7 @@ export async function createPengampu(data: PengampuInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await supabase
+  const { error } = await db()
     .from("ustadz_pengampu")
     .insert([validated.data]);
 
@@ -184,7 +291,7 @@ export async function createPengampu(data: PengampuInput) {
 }
 
 export async function deletePengampu(id: string) {
-  const { error } = await supabase
+  const { error } = await db()
     .from("ustadz_pengampu")
     .delete()
     .eq("id", id);
