@@ -16,6 +16,8 @@ interface SantriRow {
   nis: string;
   full_name: string;
   email: string;
+  kelas_id: string;
+  wali_profile_id: string | null;
   kelas_nama_kelas?: string | null;
   wali_full_name?: string | null;
   created_at: string;
@@ -37,6 +39,7 @@ export default function SantriPage() {
   const [waliOptions, setWaliOptions] = useState<WaliOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [editingRow, setEditingRow] = useState<SantriRow | null>(null);
 
   const loadSantri = useCallback(async () => {
     const supabase = createClient();
@@ -70,6 +73,8 @@ export default function SantriPage() {
         nis: s.nis,
         full_name: profile?.full_name || "-",
         email: profile?.email || "-",
+        kelas_id: s.kelas_id,
+        wali_profile_id: s.wali_profile_id || null,
         kelas_nama_kelas: kelas?.nama_kelas || "-",
         wali_full_name: wali?.full_name || "-",
         created_at: s.created_at,
@@ -124,6 +129,8 @@ export default function SantriPage() {
           kelasOptions={kelasOptions || []}
           waliOptions={waliOptions || []}
           onSaved={loadSantri}
+          editRow={editingRow}
+          onCloseEdit={() => setEditingRow(null)}
         />
       </div>
 
@@ -138,6 +145,7 @@ export default function SantriPage() {
           columns={columns}
           data={santriData}
           idExtractor={(row) => row.id}
+          onEdit={setEditingRow}
           onDelete={handleDelete}
         />
       ) : (
@@ -151,10 +159,14 @@ function SantriForm({
   kelasOptions,
   waliOptions,
   onSaved,
+  editRow,
+  onCloseEdit,
 }: {
   kelasOptions: KelasOption[];
   waliOptions: WaliOption[];
   onSaved?: () => void;
+  editRow?: SantriRow | null;
+  onCloseEdit?: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -169,11 +181,31 @@ function SantriForm({
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    if (!editRow) return;
+    setEditingId(editRow.id);
+    setFormData({
+      nis: editRow.nis,
+      full_name: editRow.full_name,
+      email: editRow.email,
+      kelas_id: editRow.kelas_id,
+      wali_profile_id: editRow.wali_profile_id,
+    });
+    setError(null);
+    setIsOpen(true);
+  }, [editRow]);
+
+  useEffect(() => {
     if (error) {
       const timer = setTimeout(() => setError(null), 5000);
       return () => clearTimeout(timer);
     }
   }, [error]);
+
+  function closeForm() {
+    setIsOpen(false);
+    setEditingId(null);
+    onCloseEdit?.();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -194,9 +226,8 @@ function SantriForm({
       return;
     }
 
-    setIsOpen(false);
-    setEditingId(null);
     setFormData({ nis: "", full_name: "", email: "", kelas_id: "", wali_profile_id: null });
+    closeForm();
     onSaved?.();
   }
 
@@ -206,6 +237,7 @@ function SantriForm({
         onClick={() => {
           setEditingId(null);
           setFormData({ nis: "", full_name: "", email: "", kelas_id: "", wali_profile_id: null });
+          onCloseEdit?.();
           setIsOpen(true);
         }}
       >
@@ -261,8 +293,14 @@ function SantriForm({
                       setFormData({ ...formData, email: e.target.value })
                     }
                     placeholder="Contoh: santri.zaki@pesantren.id"
+                    disabled={Boolean(editingId)}
                     required
                   />
+                  {editingId && (
+                    <p className="text-xs text-muted-foreground">
+                      Email akun tidak dapat diubah dari halaman ini.
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="kelas_id">Kelas</Label>

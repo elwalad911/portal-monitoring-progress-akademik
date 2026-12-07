@@ -112,7 +112,7 @@ export default function SantriDashboard() {
       const { data: semestersData, error: semestersError } = await supabase
         .from("akademik_scores")
         .select("semester")
-        .eq("santri_id", santri?.id)
+        .eq("santri_id", santri?.id ?? "")
         .order("semester", { ascending: false });
       if (!semestersError && semestersData) {
         const uniqueSemesters = sortSemestersDesc([

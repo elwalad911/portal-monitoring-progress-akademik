@@ -1,7 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 
 export default async function AdminDashboardPage() {
-  const supabase = createServerClient();
+  const supabase = await createServerClient();
 
   const [
     { count: totalKelas },

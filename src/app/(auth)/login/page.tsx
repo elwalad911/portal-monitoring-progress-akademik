@@ -55,10 +55,15 @@ export default function LoginPage() {
       data: { user },
     } = await supabase.auth.getUser();
 
+    if (!user) {
+      setError("Gagal membaca sesi pengguna. Silakan coba lagi.");
+      return;
+    }
+
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")
-      .eq("id", user?.id)
+      .eq("id", user.id)
       .single();
 
     const roleHome: Record<string, string> = {

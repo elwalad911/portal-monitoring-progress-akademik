@@ -15,7 +15,7 @@ import {
 } from "@/lib/validations/master";
 
 // Supabase client dibuat per-request (cookies() hanya valid di dalam request)
-function db() {
+async function db() {
   return createServerClient();
 }
 
@@ -45,7 +45,7 @@ export async function createKelas(data: KelasInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await db().from("kelas").insert([validated.data]);
+  const { error } = await (await db()).from("kelas").insert([validated.data]);
 
   if (error) {
     return { error: error.message };
@@ -61,7 +61,7 @@ export async function updateKelas(id: string, data: KelasInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await db()
+  const { error } = await (await db())
     .from("kelas")
     .update(validated.data)
     .eq("id", id);
@@ -75,7 +75,7 @@ export async function updateKelas(id: string, data: KelasInput) {
 }
 
 export async function deleteKelas(id: string) {
-  const { error } = await db().from("kelas").delete().eq("id", id);
+  const { error } = await (await db()).from("kelas").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -94,7 +94,7 @@ export async function createMapel(data: MapelInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await db().from("mata_pelajaran").insert([validated.data]);
+  const { error } = await (await db()).from("mata_pelajaran").insert([validated.data]);
 
   if (error) {
     return { error: error.message };
@@ -110,7 +110,7 @@ export async function updateMapel(id: string, data: MapelInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await db()
+  const { error } = await (await db())
     .from("mata_pelajaran")
     .update(validated.data)
     .eq("id", id);
@@ -124,7 +124,7 @@ export async function updateMapel(id: string, data: MapelInput) {
 }
 
 export async function deleteMapel(id: string) {
-  const { error } = await db().from("mata_pelajaran").delete().eq("id", id);
+  const { error } = await (await db()).from("mata_pelajaran").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -149,14 +149,14 @@ export async function createSantri(data: SantriInput) {
   // profil.id terhubung ke auth.users, jadi santri baru harus punya akun auth.
   if (!profileId) {
     // 1) Pakai akun yang sudah terdaftar dengan email tersebut (tanpa service key).
-    const { data: existingProfile } = await db()
+    const { data: existingProfile } = await (await db())
       .from("profiles")
       .select("id")
       .eq("email", email)
       .maybeSingle();
 
     if (existingProfile?.id) {
-      const { data: linked } = await db()
+      const { data: linked } = await (await db())
         .from("santri")
         .select("id")
         .eq("profile_id", existingProfile.id)
@@ -194,7 +194,7 @@ export async function createSantri(data: SantriInput) {
     }
   }
 
-  const { error } = await db().from("santri").insert([
+  const { error } = await (await db()).from("santri").insert([
     {
       profile_id: profileId,
       kelas_id,
@@ -220,7 +220,7 @@ export async function updateSantri(id: string, data: SantriInput) {
   const { nis, full_name, email, kelas_id, wali_profile_id } = validated.data;
 
   // Ambil profile_id milik santri agar nama bisa diperbarui di profiles
-  const { data: existing, error: findError } = await db()
+  const { data: existing, error: findError } = await (await db())
     .from("santri")
     .select("profile_id")
     .eq("id", id)
@@ -230,7 +230,7 @@ export async function updateSantri(id: string, data: SantriInput) {
     return { error: findError.message };
   }
 
-  const { error } = await db()
+  const { error } = await (await db())
     .from("santri")
     .update({
       nis,
@@ -244,7 +244,7 @@ export async function updateSantri(id: string, data: SantriInput) {
   }
 
   if (existing?.profile_id) {
-    const { error: profileError } = await db()
+    const { error: profileError } = await (await db())
       .from("profiles")
       .update({ full_name, email })
       .eq("id", existing.profile_id);
@@ -259,7 +259,7 @@ export async function updateSantri(id: string, data: SantriInput) {
 }
 
 export async function deleteSantri(id: string) {
-  const { error } = await db().from("santri").delete().eq("id", id);
+  const { error } = await (await db()).from("santri").delete().eq("id", id);
 
   if (error) {
     return { error: error.message };
@@ -278,7 +278,7 @@ export async function createPengampu(data: PengampuInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const { error } = await db()
+  const { error } = await (await db())
     .from("ustadz_pengampu")
     .insert([validated.data]);
 
@@ -291,7 +291,7 @@ export async function createPengampu(data: PengampuInput) {
 }
 
 export async function deletePengampu(id: string) {
-  const { error } = await db()
+  const { error } = await (await db())
     .from("ustadz_pengampu")
     .delete()
     .eq("id", id);

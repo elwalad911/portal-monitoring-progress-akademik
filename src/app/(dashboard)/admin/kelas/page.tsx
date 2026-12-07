@@ -16,13 +16,14 @@ interface KelasRow {
   nama_kelas: string;
   tingkat: number;
   tahun_ajaran: string;
-  created_at: string;
+  created_at: string | null;
 }
 
 export default function KelasPage() {
   const [kelasData, setKelasData] = useState<KelasRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [editingRow, setEditingRow] = useState<KelasRow | null>(null);
 
   const loadKelas = useCallback(async () => {
     const supabase = createClient();
@@ -70,7 +71,11 @@ export default function KelasPage() {
             </CardContent>
           </Card>
         </div>
-        <KelasForm onSaved={loadKelas} />
+        <KelasForm
+          onSaved={loadKelas}
+          editRow={editingRow}
+          onCloseEdit={() => setEditingRow(null)}
+        />
       </div>
 
       {pageError && (
@@ -84,6 +89,7 @@ export default function KelasPage() {
           columns={columns}
           data={kelasData}
           idExtractor={(row) => row.id}
+          onEdit={setEditingRow}
           onDelete={handleDelete}
         />
       ) : (
@@ -93,7 +99,15 @@ export default function KelasPage() {
   );
 }
 
-function KelasForm({ onSaved }: { onSaved?: () => void }) {
+function KelasForm({
+  onSaved,
+  editRow,
+  onCloseEdit,
+}: {
+  onSaved?: () => void;
+  editRow?: KelasRow | null;
+  onCloseEdit?: () => void;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<KelasInput>({
@@ -105,11 +119,29 @@ function KelasForm({ onSaved }: { onSaved?: () => void }) {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    if (!editRow) return;
+    setEditingId(editRow.id);
+    setFormData({
+      nama_kelas: editRow.nama_kelas,
+      tingkat: editRow.tingkat,
+      tahun_ajaran: editRow.tahun_ajaran,
+    });
+    setError(null);
+    setIsOpen(true);
+  }, [editRow]);
+
+  useEffect(() => {
     if (error) {
       const timer = setTimeout(() => setError(null), 5000);
       return () => clearTimeout(timer);
     }
   }, [error]);
+
+  function closeForm() {
+    setIsOpen(false);
+    setEditingId(null);
+    onCloseEdit?.();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,9 +159,8 @@ function KelasForm({ onSaved }: { onSaved?: () => void }) {
       return;
     }
 
-    setIsOpen(false);
-    setEditingId(null);
     setFormData({ nama_kelas: "", tingkat: 1, tahun_ajaran: "" });
+    closeForm();
     onSaved?.();
   }
 
@@ -139,6 +170,7 @@ function KelasForm({ onSaved }: { onSaved?: () => void }) {
         onClick={() => {
           setEditingId(null);
           setFormData({ nama_kelas: "", tingkat: 1, tahun_ajaran: "" });
+          onCloseEdit?.();
           setIsOpen(true);
         }}
       >
@@ -200,7 +232,7 @@ function KelasForm({ onSaved }: { onSaved?: () => void }) {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setIsOpen(false)}
+                    onClick={closeForm}
                     disabled={isLoading}
                   >
                     Batal

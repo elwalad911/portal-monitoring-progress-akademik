@@ -3,8 +3,9 @@
 
 import { createServerClient as createSupabaseServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import type { Database } from "./database.types";
 
-export function createServerClient() {
+export async function createServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -12,9 +13,9 @@ export function createServerClient() {
     throw new Error("Supabase URL dan Key harus di-set");
   }
 
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
 
-  return createSupabaseServerClient(url, key, {
+  return createSupabaseServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return cookieStore.getAll();

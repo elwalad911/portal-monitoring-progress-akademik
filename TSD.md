@@ -185,9 +185,11 @@ Untuk mempercepat pengisian nilai satu kelas sekaligus oleh Ustadz tanpa melakuk
 
 ## 3. Konfigurasi Khusus & Keamanan
 
-### 3.1 Konfigurasi Next.js Middleware RBAC (`src/middleware.ts`)
+### 3.1 Konfigurasi Route Guard RBAC
 
-Middleware bertugas menyegarkan token JWT Supabase dan menegakkan isolasi rute URL berdasarkan `role`:
+> **Catatan Next.js 16:** konvensi `middleware.ts` sudah diganti menjadi `proxy.ts` dengan fungsi `proxy`. Implementasi aktual proyek ada di `src/proxy.ts`; contoh di bawah memakai nama lama untuk kompatibilitas dokumen.
+
+Route guard bertugas menyegarkan token JWT Supabase dan menegakkan isolasi rute URL berdasarkan `role`:
 
 ```typescript
 import { createServerClient } from '@supabase/ssr';

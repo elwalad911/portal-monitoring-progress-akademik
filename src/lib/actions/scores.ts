@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { batchScoreSchema, type BatchScoreInput } from "@/lib/validations/scores";
 
 // Supabase client dibuat per-request (cookies() hanya valid di dalam request)
-function db() {
+async function db() {
   return createServerClient();
 }
 
@@ -18,7 +18,7 @@ export async function upsertScoresBatch(scores: BatchScoreInput) {
     return { error: "Validasi gagal", details: validated.error.flatten() };
   }
 
-  const supabase = db();
+  const supabase = await db();
 
   // ustadz_id wajib (NOT NULL) dan diambil dari sesi login, bukan dari client
   const {
@@ -70,7 +70,7 @@ export async function getScoresByKelasMapelSemester({
   mapel_id: string;
   semester: string;
 }) {
-  const supabase = db();
+  const supabase = await db();
 
   const { data, error } = await supabase
     .from("akademik_scores")
@@ -119,7 +119,7 @@ export async function getScoresBySantri({
   santri_id: string;
   semester?: string;
 }) {
-  const supabase = db();
+  const supabase = await db();
 
   let query = supabase
     .from("akademik_scores")

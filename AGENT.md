@@ -45,7 +45,7 @@ src/
 │   └── charts/               # Komponen grafik Recharts
 ├── lib/
 │   ├── actions/              # Next.js Server Actions (mutasi data + validasi Zod)
-│   ├── supabase/             # client.ts, server.ts, middleware.ts
+│   ├── supabase/             # client.ts, server.ts, database.types.ts
 │   ├── validations/          # Skema Zod per modul
 │   └── utils.ts              # Helper murni (kalkulasi predikat, format tanggal)
 └── types/
@@ -63,7 +63,7 @@ Keamanan adalah komponen penilaian utama. Pelanggaran pada poin ini tidak dapat 
 
 1. **DILARANG Bypass RLS:** Jangan pernah menonaktifkan RLS atau menggunakan `SUPABASE_SERVICE_ROLE_KEY` pada kode *client-side* maupun query standar pengguna. Semua query harus berjalan menggunakan session JWT pengguna yang sedang login.
 2. **Validasi Ganda (Client & Server):** Setiap input form wajib divalidasi dengan **Zod** di sisi client (`react-hook-form`) DAN divalidasi ulang di dalam Server Action sebelum dikirim ke Supabase.
-3. **Proteksi Rute (Middleware RBAC):** Pastikan `src/middleware.ts` selalu memeriksa sesi aktif dan mencocokkan `role` pengguna dengan prefix URL (`/admin`, `/ustadz`, `/santri`, `/wali`).
+3. **Proteksi Rute (Proxy RBAC):** Pastikan `src/proxy.ts` (pengganti `middleware.ts` di Next.js 16) selalu memeriksa sesi aktif dan mencocokkan `role` pengguna dengan prefix URL (`/admin`, `/ustadz`, `/santri`, `/wali`).
 4. **Kalkulasi Nilai:**
    * Nilai akhir dihitung di database (*Generated Column*): $\text{Nilai Akhir} = (0.3 \times \text{Harian}) + (0.3 \times \text{UTS}) + (0.4 \times \text{UAS})$.
    * Jangan mengirim kolom `nilai_akhir` secara manual pada query `INSERT` atau `UPDATE` ke tabel `akademik_scores`.

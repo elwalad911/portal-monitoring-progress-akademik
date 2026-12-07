@@ -38,11 +38,11 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 
 ## 🛠️ Tech Stack
 
-* **Frontend & Backend Framework:** Next.js 14/15 (App Router) + TypeScript
+* **Frontend & Backend Framework:** Next.js 16 (App Router) + React 19 + TypeScript
 * **Styling & Komponen UI:** Tailwind CSS, `shadcn/ui`, `lucide-react`
 * **Visualisasi Grafik:** Recharts
 * **Database, Auth & Security:** Supabase (PostgreSQL, Supabase Auth, Row Level Security)
-* **Validasi Skema:** Zod + React Hook Form
+* **Validasi Skema:** Zod 4 + React Hook Form
 * **PDF Generator:** `jspdf` + `jspdf-autotable`
 * **Deployment:** Vercel + Supabase Cloud
 
@@ -60,20 +60,18 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 │   │   │   ├── ustadz/                # Modul Input Nilai Ustadz
 │   │   │   ├── santri/                # Modul Transkrip Santri
 │   │   │   └── wali/                  # Modul Monitoring Wali Santri
-│   │   └── api/                       # REST API Route Handlers (/api/*)
+│   │   └── api/                       # (opsional) route handler bila ditambahkan
 │   ├── components/
 │   │   ├── ui/                        # Komponen dasar shadcn/ui
-│   │   ├── shared/                    # DataTable, EmptyState, LoadingSkeleton
-│   │   └── charts/                    # Grafik Donut & Bar Chart (Recharts)
+│   │   └── shared/                    # DataTable, EmptyState, LoadingSkeleton
 │   ├── lib/
 │   │   ├── actions/                   # Next.js Server Actions (CRUD & Validasi Zod)
-│   │   ├── supabase/                  # Supabase Client, Server SSR & Middleware
+│   │   ├── supabase/                  # Supabase client, server SSR & database.types.ts
 │   │   ├── validations/               # Skema validasi input Zod
-│   │   ├── analytics/                 # Algoritma Early Warning System
+│   │   ├── analytics/                 # (dipakai halaman admin/analytics)
 │   │   ├── pdf/                       # Generator Transkrip Rapor PDF
-│   │   └── utils/                     # Helper kalkulasi predikat & error mapper
-│   └── types/
-│       └── database.types.ts          # TypeScript types dari skema PostgreSQL
+│   │   └── utils/                     # Helper kalkulasi predikat & semester
+│   └── proxy.ts                       # Route guard RBAC (pengganti middleware Next 16)
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 001_initial_schema.sql     # DDL Tabel, Trigger Auth, & Generated Columns
@@ -94,7 +92,7 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 ## 🚀 Panduan Instalasi & Menjalankan Lokal
 
 ### 1. Prasyarat
-* Node.js versi `18.17` atau lebih baru
+* Node.js versi `20.9` atau lebih baru (dibutuhkan Next.js 16)
 * Akun dan proyek aktif di [Supabase](https://supabase.com)
 
 ### 2. Clone Repositori & Install Dependencies
@@ -133,6 +131,25 @@ SUPABASE_SERVICE_KEY=<SUPABASE_SERVICE_ROLE_KEY>
 npm run dev
 ```
 Buka browser dan akses `http://localhost:3000`.
+
+Perintah bantu:
+
+```bash
+npm run typecheck   # cek TypeScript tanpa emit
+npm run build       # build produksi
+```
+
+### 6. Tipe Database
+Tipe TypeScript untuk skema Supabase tersedia di `src/lib/supabase/database.types.ts` dan sudah dipakai oleh client browser/server.
+
+Untuk membuat ulang setelah migrasi skema (butuh akses token Supabase):
+
+```bash
+npx supabase login
+npx supabase gen types typescript --project-id <PROJECT_REF> > src/lib/supabase/database.types.ts
+```
+
+Tanpa akses token, file tersebut dapat diperbarui manual mengikuti struktur tabel di `001_initial_schema.sql`.
 
 ---
 

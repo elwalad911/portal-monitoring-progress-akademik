@@ -4,8 +4,8 @@ import { z } from "zod";
 // Skema Validasi Input Nilai Akademik
 // ==========================================
 export const scoreInputSchema = z.object({
-  santri_id: z.string().uuid({ message: "ID Santri tidak valid" }),
-  mapel_id: z.string().uuid({ message: "ID Mata Pelajaran tidak valid" }),
+  santri_id: z.string().guid({ message: "ID Santri tidak valid" }),
+  mapel_id: z.string().guid({ message: "ID Mata Pelajaran tidak valid" }),
   semester: z.string().min(4, { message: "Semester wajib diisi" }).max(30),
   nilai_harian: z.coerce.number().min(0, "Nilai minimal 0").max(100, "Nilai maksimal 100"),
   nilai_uts: z.coerce.number().min(0, "Nilai minimal 0").max(100, "Nilai maksimal 100"),

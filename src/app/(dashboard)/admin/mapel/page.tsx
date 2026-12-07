@@ -17,13 +17,14 @@ interface MapelRow {
   nama_mapel: string;
   kategori: string;
   kkm: number;
-  created_at: string;
+  created_at: string | null;
 }
 
 export default function MapelPage() {
   const [mapelData, setMapelData] = useState<MapelRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [editingRow, setEditingRow] = useState<MapelRow | null>(null);
 
   const loadMapel = useCallback(async () => {
     const supabase = createClient();
@@ -72,7 +73,11 @@ export default function MapelPage() {
             </CardContent>
           </Card>
         </div>
-        <MapelForm onSaved={loadMapel} />
+        <MapelForm
+          onSaved={loadMapel}
+          editRow={editingRow}
+          onCloseEdit={() => setEditingRow(null)}
+        />
       </div>
 
       {pageError && (
@@ -86,6 +91,7 @@ export default function MapelPage() {
           columns={columns}
           data={mapelData}
           idExtractor={(row) => row.id}
+          onEdit={setEditingRow}
           onDelete={handleDelete}
         />
       ) : (
@@ -95,7 +101,15 @@ export default function MapelPage() {
   );
 }
 
-function MapelForm({ onSaved }: { onSaved?: () => void }) {
+function MapelForm({
+  onSaved,
+  editRow,
+  onCloseEdit,
+}: {
+  onSaved?: () => void;
+  editRow?: MapelRow | null;
+  onCloseEdit?: () => void;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<MapelInput>({
@@ -108,11 +122,30 @@ function MapelForm({ onSaved }: { onSaved?: () => void }) {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    if (!editRow) return;
+    setEditingId(editRow.id);
+    setFormData({
+      kode_mapel: editRow.kode_mapel,
+      nama_mapel: editRow.nama_mapel,
+      kategori: editRow.kategori as "UMUM" | "DINIYAH",
+      kkm: editRow.kkm,
+    });
+    setError(null);
+    setIsOpen(true);
+  }, [editRow]);
+
+  useEffect(() => {
     if (error) {
       const timer = setTimeout(() => setError(null), 5000);
       return () => clearTimeout(timer);
     }
   }, [error]);
+
+  function closeForm() {
+    setIsOpen(false);
+    setEditingId(null);
+    onCloseEdit?.();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -130,9 +163,8 @@ function MapelForm({ onSaved }: { onSaved?: () => void }) {
       return;
     }
 
-    setIsOpen(false);
-    setEditingId(null);
     setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
+    closeForm();
     onSaved?.();
   }
 
@@ -142,6 +174,7 @@ function MapelForm({ onSaved }: { onSaved?: () => void }) {
         onClick={() => {
           setEditingId(null);
           setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
+          onCloseEdit?.();
           setIsOpen(true);
         }}
       >
@@ -217,7 +250,7 @@ function MapelForm({ onSaved }: { onSaved?: () => void }) {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setIsOpen(false)}
+                    onClick={closeForm}
                     disabled={isLoading}
                   >
                     Batal

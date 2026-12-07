@@ -8,7 +8,7 @@ const ROLE_HOME_MAP: Record<string, string> = {
   wali_santri: "/wali",
 };
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

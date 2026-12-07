@@ -1,7 +1,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 
 export default async function UstadzDashboardPage() {
-  const supabase = createServerClient();
+  const supabase = await createServerClient();
 
   const {
     data: { user },
@@ -10,7 +10,7 @@ export default async function UstadzDashboardPage() {
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, role, email")
-    .eq("id", user?.id)
+    .eq("id", user?.id ?? "")
     .single();
 
   // Ambil pengampu ustadz yang login
@@ -21,7 +21,7 @@ export default async function UstadzDashboardPage() {
       mata_pelajaran (id, kode_mapel, nama_mapel, kategori, kkm),
       kelas (id, nama_kelas, tingkat)
     `)
-    .eq("ustadz_id", user?.id);
+    .eq("ustadz_id", user?.id ?? "");
 
   const kelasIds = [...new Set((pengampu ?? []).map((p) => p.kelas_id))];
   const mapelIds = [...new Set((pengampu ?? []).map((p) => p.mapel_id))];

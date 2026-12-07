@@ -80,7 +80,7 @@ export default function GradebookPage() {
         kelas (id, nama_kelas),
         mata_pelajaran (id, kode_mapel, nama_mapel, kategori, kkm)
       `)
-      .eq("ustadz_id", user?.id);
+      .eq("ustadz_id", user?.id ?? "");
 
     const kelasMap = new Map<string, KelasInfo>();
     const mapelMap = new Map<string, MapelInfo>();

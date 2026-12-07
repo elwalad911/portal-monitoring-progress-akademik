@@ -10,6 +10,7 @@ export interface DataTableProps<T> {
     render?: (value: any, row: T) => React.ReactNode;
   }>;
   data: T[];
+  onEdit?: (row: T) => void;
   onDelete?: (id: string) => void;
   deleteConfirmMessage?: (row: T) => string;
   idExtractor: (row: T) => string;
@@ -18,11 +19,13 @@ export interface DataTableProps<T> {
 export function DataTable<T extends { [key: string]: any }>({
   columns,
   data,
+  onEdit,
   onDelete,
   deleteConfirmMessage,
   idExtractor,
 }: DataTableProps<T>) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const hasActions = Boolean(onEdit || onDelete);
 
   if (data.length === 0) {
     return (
@@ -40,7 +43,7 @@ export function DataTable<T extends { [key: string]: any }>({
             {columns.map((col) => (
               <TableHead key={col.key}>{col.label}</TableHead>
             ))}
-            {onDelete && <TableHead className="w-20">Aksi</TableHead>}
+            {hasActions && <TableHead className="w-32">Aksi</TableHead>}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -54,26 +57,37 @@ export function DataTable<T extends { [key: string]: any }>({
                     {col.render ? col.render(col.key, row) : String(row[col.key])}
                   </TableCell>
                 ))}
-                {onDelete && (
+                {hasActions && (
                   <TableCell>
-                    {isDeleting ? (
-                      <button
-                        onClick={() => {
-                          setDeletingId(null);
-                          onDelete(id);
-                        }}
-                        className="text-xs bg-destructive text-destructive-foreground px-2 py-1 rounded hover:bg-destructive/90"
-                      >
-                        Ya, Hapus
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => setDeletingId(id)}
-                        className="text-xs text-destructive hover:underline"
-                      >
-                        Hapus
-                      </button>
-                    )}
+                    <div className="flex items-center gap-3">
+                      {onEdit && (
+                        <button
+                          onClick={() => onEdit(row)}
+                          className="text-xs font-medium text-blue-600 hover:underline"
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {onDelete &&
+                        (isDeleting ? (
+                          <button
+                            onClick={() => {
+                              setDeletingId(null);
+                              onDelete(id);
+                            }}
+                            className="text-xs bg-destructive text-destructive-foreground px-2 py-1 rounded hover:bg-destructive/90"
+                          >
+                            Ya, Hapus
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setDeletingId(id)}
+                            className="text-xs text-destructive hover:underline"
+                          >
+                            Hapus
+                          </button>
+                        ))}
+                    </div>
                   </TableCell>
                 )}
               </TableRow>
