@@ -28,7 +28,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`${heading.variable} ${mono.variable}`}>
+    <html
+      lang="id"
+      className={`${heading.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <body className="antialiased">
         <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>
           {children}

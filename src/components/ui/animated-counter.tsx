@@ -13,6 +13,8 @@ export interface AnimatedCounterProps {
 
 /**
  * Menghitung naik angka saat komponen masuk viewport.
+ * Nilai awal dirender sama dengan nilai akhir agar aman saat hydration,
+ * lalu animasi berjalan setelah komponen terlihat.
  * Respect prefers-reduced-motion (langsung tampil nilai akhir).
  */
 export function AnimatedCounter({
@@ -23,8 +25,13 @@ export function AnimatedCounter({
   className,
 }: AnimatedCounterProps) {
   const ref = React.useRef<HTMLSpanElement>(null);
-  const [displayValue, setDisplayValue] = React.useState<number>(0);
-  const [mounted, setMounted] = React.useState(false);
+  const [displayValue, setDisplayValue] = React.useState<number>(value);
+  const animatedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    setDisplayValue(value);
+    animatedRef.current = false;
+  }, [value]);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -37,46 +44,49 @@ export function AnimatedCounter({
 
     if (prefersReduce) {
       setDisplayValue(value);
-      setMounted(true);
+      animatedRef.current = true;
       return;
     }
 
+    let frame = 0;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting || mounted) return;
-        let start = 0;
+        if (!entry.isIntersecting || animatedRef.current) return;
+        animatedRef.current = true;
+
         const target = value;
         const startTime = performance.now();
 
         const step = (now: number) => {
           const elapsed = now - startTime;
           const progress = Math.min(elapsed / (duration * 1000), 1);
-          const current = Math.round(progress * target);
-          setDisplayValue(current);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setDisplayValue(Math.round(eased * target));
           if (progress < 1) {
-            requestAnimationFrame(step);
-          } else {
-            setMounted(true);
+            frame = requestAnimationFrame(step);
           }
         };
-        requestAnimationFrame(step);
+        frame = requestAnimationFrame(step);
       },
       { threshold: 0.1 }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [value, duration, mounted]);
-
-  const renderedValue = mounted ? displayValue : 0;
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [value, duration]);
 
   return (
     <span
       ref={ref}
       className={cn("font-mono font-bold tabular-nums", className)}
-      aria-live="polite"
     >
-      {prefix}{renderedValue}{suffix}
+      {prefix}
+      {displayValue}
+      {suffix}
     </span>
   );
 }

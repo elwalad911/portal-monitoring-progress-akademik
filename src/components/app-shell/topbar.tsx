@@ -17,6 +17,7 @@ interface TopbarProps {
   profile: { full_name?: string | null; email?: string | null; role?: string | null } | null;
   onNotificationOpen: () => void;
   onProfileMenuOpen: () => void;
+  onMenuOpen: () => void;
   onCommandOpen: () => void;
 }
 
@@ -38,6 +39,7 @@ export function Topbar({
   profile,
   onNotificationOpen,
   onProfileMenuOpen,
+  onMenuOpen,
   onCommandOpen,
 }: TopbarProps) {
   const pathname = usePathname();
@@ -51,7 +53,8 @@ export function Topbar({
         {/* Kiri: toggle sidebar (mobile) + breadcrumb */}
         <div className="flex items-center gap-3">
           <button
-            className="md:hidden p-2 text-foreground hover:bg-accent rounded-lg"
+            onClick={onMenuOpen}
+            className="lg:hidden flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Buka menu navigasi"
           >
             <span className="sr-only">Buka menu navigasi</span>

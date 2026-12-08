@@ -1,15 +1,38 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import { ShieldCheck, UserRound, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createSantri, updateSantri, deleteSantri } from "@/lib/actions/master";
-import { type SantriInput } from "@/lib/validations/master";
-import { DataTable } from "@/components/shared/data-table";
-import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { santriSchema } from "@/lib/validations/master";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableFilter,
+} from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
+import {
+  FormError,
+  SelectField,
+  TextField,
+} from "@/components/shared/form-controls";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Modal } from "@/components/ui/modal";
+import { notify } from "@/components/ui/toaster";
+import { formatTanggal } from "@/lib/utils/format";
+import {
+  serverFieldErrors,
+  zodFieldErrors,
+  type ActionResult,
+} from "@/lib/utils/form";
 
 interface SantriRow {
   id: string;
@@ -38,7 +61,7 @@ export default function SantriPage() {
   const [kelasOptions, setKelasOptions] = useState<KelasOption[]>([]);
   const [waliOptions, setWaliOptions] = useState<WaliOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<SantriRow | null>(null);
 
   const loadSantri = useCallback(async () => {
@@ -92,274 +115,399 @@ export default function SantriPage() {
   }, [loadSantri]);
 
   async function handleDelete(id: string) {
-    const result = await deleteSantri(id);
-    if (result?.error) {
-      setPageError(result.error);
+    const target = santriData.find((row) => row.id === id);
+    const result = (await deleteSantri(id)) as ActionResult;
+
+    if (result.error) {
+      notify({
+        title: "Gagal menghapus santri",
+        description: result.error,
+        variant: "error",
+      });
       return;
     }
-    setPageError(null);
+
+    notify({
+      title: "Santri dihapus",
+      description: `${target?.full_name ?? "Data santri"} berhasil dihapus.`,
+      variant: "success",
+    });
     await loadSantri();
   }
 
-  const columns = [
-    { key: "nis", label: "NIS" },
-    { key: "full_name", label: "Nama Lengkap" },
-    { key: "email", label: "Email" },
-    { key: "kelas_nama_kelas", label: "Kelas" },
-    { key: "wali_full_name", label: "Wali" },
-    { key: "created_at", label: "Dibuat Pada" },
+  const columns: Array<DataTableColumn<SantriRow>> = [
+    {
+      key: "full_name",
+      label: "Santri",
+      render: (row) => (
+        <div className="flex items-center gap-2.5">
+          <Avatar
+            fallback={row.full_name.charAt(0).toUpperCase()}
+            className="h-8 w-8 shrink-0 border border-emerald-500/20 bg-gradient-to-br from-emerald-500/15 to-teal-500/15 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+          />
+          <div className="min-w-0">
+            <p className="truncate font-medium text-foreground">
+              {row.full_name}
+            </p>
+            <p className="font-mono text-[11px] text-muted-foreground">
+              {row.nis}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "nis",
+      label: "NIS",
+      hideOnMobile: true,
+      render: (row) => (
+        <span className="font-mono text-xs text-muted-foreground">{row.nis}</span>
+      ),
+    },
+    {
+      key: "email",
+      label: "Email",
+      hideOnMobile: true,
+      render: (row) => (
+        <span className="text-xs text-muted-foreground">{row.email}</span>
+      ),
+    },
+    {
+      key: "kelas_nama_kelas",
+      label: "Kelas",
+      render: (row) => <Badge variant="secondary">{row.kelas_nama_kelas}</Badge>,
+    },
+    {
+      key: "wali_full_name",
+      label: "Wali",
+      render: (row) =>
+        row.wali_profile_id ? (
+          <span className="inline-flex items-center gap-1.5 text-sm text-foreground">
+            <ShieldCheck
+              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            {row.wali_full_name}
+          </span>
+        ) : (
+          <Badge variant="warning">Belum ada wali</Badge>
+        ),
+      hideOnMobile: true,
+    },
+    {
+      key: "created_at",
+      label: "Dibuat",
+      sortValue: (row) => row.created_at,
+      render: (row) => (
+        <span className="text-xs text-muted-foreground">
+          {formatTanggal(row.created_at)}
+        </span>
+      ),
+      hideOnMobile: true,
+      hideBelow: "xl",
+    },
   ];
+
+  const filters: Array<DataTableFilter<SantriRow>> = [
+    {
+      id: "kelas",
+      label: "Kelas",
+      options: kelasOptions.map((kelas) => ({
+        value: kelas.id,
+        label: kelas.nama_kelas,
+      })),
+      getValue: (row) => row.kelas_id,
+    },
+    {
+      id: "wali",
+      label: "Wali",
+      options: [
+        { value: "ada", label: "Sudah ada wali" },
+        { value: "belum", label: "Belum ada wali" },
+      ],
+      getValue: (row) => (row.wali_profile_id ? "ada" : "belum"),
+    },
+  ];
+
+  const tanpaWali = useMemo(
+    () => santriData.filter((row) => !row.wali_profile_id).length,
+    [santriData]
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Manajemen Santri</CardTitle>
-            </CardHeader>
-            <CardContent className="py-0">
-              <p className="text-sm text-muted-foreground">
-                Kelola data santri, NIS, kelas, dan relasi wali.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-        <SantriForm
-          kelasOptions={kelasOptions || []}
-          waliOptions={waliOptions || []}
-          onSaved={loadSantri}
-          editRow={editingRow}
-          onCloseEdit={() => setEditingRow(null)}
-        />
-      </div>
+      <PageHeader
+        eyebrow="Data induk"
+        title="Manajemen Santri"
+        description="Kelola data santri, NIS, penempatan kelas, dan relasi wali santri."
+        icon={<Users className="h-5 w-5" aria-hidden="true" />}
+        meta={
+          <>
+            <Badge variant="success">{santriData.length} santri</Badge>
+            <Badge variant="info">{kelasOptions.length} kelas</Badge>
+            {tanpaWali > 0 && (
+              <Badge variant="warning">{tanpaWali} tanpa wali</Badge>
+            )}
+          </>
+        }
+        actions={
+          <Button
+            variant="gradient"
+            onClick={() => {
+              setEditingRow(null);
+              setFormOpen(true);
+            }}
+          >
+            Tambah Santri
+          </Button>
+        }
+      />
 
-      {pageError && (
-        <div className="p-2 rounded bg-red-50 text-red-700 text-sm">
-          {pageError}
-        </div>
-      )}
+      <DataTable<SantriRow>
+        columns={columns}
+        data={santriData}
+        loading={loading}
+        idExtractor={(row) => row.id}
+        onEdit={(row) => {
+          setEditingRow(row);
+          setFormOpen(true);
+        }}
+        onDelete={handleDelete}
+        deleteLabel={(row) => `${row.full_name} (NIS ${row.nis})`}
+        filters={filters}
+        mobileTitleKey="full_name"
+        searchPlaceholder="Cari nama, NIS, atau email santri..."
+        emptyTitle="Belum ada santri"
+        emptyDescription="Tambahkan santri dan tempatkan pada kelas untuk mulai memantau progres akademik."
+        emptyIcon={
+          <UserRound className="mx-auto h-9 w-9 text-muted-foreground" />
+        }
+      />
 
-      {!loading ? (
-        <DataTable<SantriRow>
-          columns={columns}
-          data={santriData}
-          idExtractor={(row) => row.id}
-          onEdit={setEditingRow}
-          onDelete={handleDelete}
-        />
-      ) : (
-        <LoadingSkeleton height="400px" />
-      )}
+      <SantriDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        row={editingRow}
+        kelasOptions={kelasOptions}
+        waliOptions={waliOptions}
+        onSaved={loadSantri}
+      />
     </div>
   );
 }
 
-function SantriForm({
+function SantriDialog({
+  open,
+  onOpenChange,
+  row,
   kelasOptions,
   waliOptions,
   onSaved,
-  editRow,
-  onCloseEdit,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  row: SantriRow | null;
   kelasOptions: KelasOption[];
   waliOptions: WaliOption[];
-  onSaved?: () => void;
-  editRow?: SantriRow | null;
-  onCloseEdit?: () => void;
+  onSaved: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<SantriInput>({
+  const [values, setValues] = useState({
     nis: "",
     full_name: "",
     email: "",
     kelas_id: "",
-    wali_profile_id: null,
+    wali_profile_id: "",
   });
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!editRow) return;
-    setEditingId(editRow.id);
-    setFormData({
-      nis: editRow.nis,
-      full_name: editRow.full_name,
-      email: editRow.email,
-      kelas_id: editRow.kelas_id,
-      wali_profile_id: editRow.wali_profile_id,
+    if (!open) return;
+    setErrors({});
+    setFormError(null);
+    setValues(
+      row
+        ? {
+            nis: row.nis,
+            full_name: row.full_name,
+            email: row.email,
+            kelas_id: row.kelas_id,
+            wali_profile_id: row.wali_profile_id ?? "",
+          }
+        : {
+            nis: "",
+            full_name: "",
+            email: "",
+            kelas_id: "",
+            wali_profile_id: "",
+          }
+    );
+  }, [open, row]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = santriSchema.safeParse({
+      nis: values.nis.trim(),
+      full_name: values.full_name.trim(),
+      email: values.email.trim(),
+      kelas_id: values.kelas_id,
+      wali_profile_id: values.wali_profile_id || null,
     });
-    setError(null);
-    setIsOpen(true);
-  }, [editRow]);
 
-  useEffect(() => {
-    if (error) {
-      const timer = setTimeout(() => setError(null), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [error]);
-
-  function closeForm() {
-    setIsOpen(false);
-    setEditingId(null);
-    onCloseEdit?.();
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-
-    const payload = { ...formData };
-    if (!payload.wali_profile_id) delete payload.wali_profile_id;
-
-    const result = editingId
-      ? await updateSantri(editingId, payload)
-      : await createSantri(payload);
-
-    setIsLoading(false);
-
-    if (result.error) {
-      setError(result.error);
+    if (!parsed.success) {
+      setErrors(zodFieldErrors(parsed.error.issues));
       return;
     }
 
-    setFormData({ nis: "", full_name: "", email: "", kelas_id: "", wali_profile_id: null });
-    closeForm();
-    onSaved?.();
+    setErrors({});
+    setSaving(true);
+
+    const payload = { ...parsed.data };
+    if (!payload.wali_profile_id) delete payload.wali_profile_id;
+
+    const result = (row
+      ? await updateSantri(row.id, payload)
+      : await createSantri(payload)) as ActionResult;
+
+    setSaving(false);
+
+    if (result.error) {
+      setErrors(serverFieldErrors(result.details));
+      setFormError(result.error);
+      notify({
+        title: "Gagal menyimpan santri",
+        description: result.error,
+        variant: "error",
+      });
+      return;
+    }
+
+    notify({
+      title: row ? "Data santri diperbarui" : "Santri ditambahkan",
+      description: `${parsed.data.full_name} berhasil disimpan.`,
+      variant: "success",
+    });
+    onOpenChange(false);
+    onSaved();
   }
 
   return (
-    <div>
-      <Button
-        onClick={() => {
-          setEditingId(null);
-          setFormData({ nis: "", full_name: "", email: "", kelas_id: "", wali_profile_id: null });
-          onCloseEdit?.();
-          setIsOpen(true);
-        }}
-      >
-        + Tambah Santri
-      </Button>
-
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <Card className="w-full max-w-md bg-white shadow-xl">
-            <CardHeader>
-              <CardTitle>
-                {editingId ? "Edit Santri" : "Tambah Santri"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {error && (
-                <div className="mb-4 p-2 rounded bg-red-50 text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="nis">NIS / Stambuk</Label>
-                  <Input
-                    id="nis"
-                    value={formData.nis}
-                    onChange={(e) =>
-                      setFormData({ ...formData, nis: e.target.value })
-                    }
-                    placeholder="Contoh: 2026001"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="full_name">Nama Lengkap</Label>
-                  <Input
-                    id="full_name"
-                    value={formData.full_name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, full_name: e.target.value })
-                    }
-                    placeholder="Contoh: Muhammad Zaki"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    placeholder="Contoh: santri.zaki@pesantren.id"
-                    disabled={Boolean(editingId)}
-                    required
-                  />
-                  {editingId && (
-                    <p className="text-xs text-muted-foreground">
-                      Email akun tidak dapat diubah dari halaman ini.
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="kelas_id">Kelas</Label>
-                  <select
-                    id="kelas_id"
-                    value={formData.kelas_id}
-                    onChange={(e) =>
-                      setFormData({ ...formData, kelas_id: e.target.value })
-                    }
-                    className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  >
-                    <option value="">Pilih kelas</option>
-                    {kelasOptions.map((k) => (
-                      <option key={k.id} value={k.id}>
-                        {k.nama_kelas}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="wali_profile_id">Wali Santri (Opsional)</Label>
-                  <select
-                    id="wali_profile_id"
-                    value={formData.wali_profile_id || ""}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        wali_profile_id: e.target.value || null,
-                      })
-                    }
-                    className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Tidak ada wali</option>
-                    {waliOptions.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsOpen(false)}
-                    disabled={isLoading}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Menyimpan..." : "Simpan"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+    <Modal
+      open={open}
+      onClose={() => {
+        if (!saving) onOpenChange(false);
+      }}
+      title={row ? "Ubah Data Santri" : "Tambah Santri"}
+      description={
+        row
+          ? "Perbarui identitas, kelas, atau wali santri."
+          : "Lengkapi data santri. Akun login akan dibuatkan sesuai email."
+      }
+      icon={<Users className="h-5 w-5" aria-hidden="true" />}
+      size="lg"
+      hideClose={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form="santri-form"
+            variant="gradient"
+            disabled={saving}
+          >
+            {saving ? "Menyimpan..." : "Simpan"}
+          </Button>
         </div>
-      )}
-    </div>
+      }
+    >
+      <form
+        id="santri-form"
+        onSubmit={handleSubmit}
+        className="space-y-4"
+        noValidate
+      >
+        <FormError message={formError} />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            id="nis"
+            label="NIS / Stambuk"
+            value={values.nis}
+            onChange={(value) => setValues({ ...values, nis: value })}
+            placeholder="Contoh: 2026001"
+            error={errors.nis}
+            required
+            autoFocus
+          />
+
+          <TextField
+            id="full_name"
+            label="Nama Lengkap"
+            value={values.full_name}
+            onChange={(value) => setValues({ ...values, full_name: value })}
+            placeholder="Contoh: Muhammad Zaki"
+            error={errors.full_name}
+            required
+          />
+        </div>
+
+        <TextField
+          id="email"
+          label="Email"
+          type="email"
+          value={values.email}
+          onChange={(value) => setValues({ ...values, email: value })}
+          placeholder="Contoh: santri.zaki@pesantren.id"
+          error={errors.email}
+          disabled={Boolean(row)}
+          hint={
+            row
+              ? "Email akun tidak dapat diubah dari halaman ini."
+              : "Email digunakan untuk membuat akun login santri."
+          }
+          required
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            id="kelas_id"
+            label="Kelas"
+            value={values.kelas_id}
+            onChange={(value) => setValues({ ...values, kelas_id: value })}
+            options={kelasOptions.map((kelas) => ({
+              value: kelas.id,
+              label: kelas.nama_kelas,
+            }))}
+            placeholder="Pilih kelas"
+            error={errors.kelas_id}
+            required
+          />
+
+          <SelectField
+            id="wali_profile_id"
+            label="Wali Santri (opsional)"
+            value={values.wali_profile_id}
+            onChange={(value) =>
+              setValues({ ...values, wali_profile_id: value })
+            }
+            options={waliOptions.map((wali) => ({
+              value: wali.id,
+              label: wali.full_name,
+            }))}
+            placeholder="Tidak ada wali"
+            error={errors.wali_profile_id}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 }

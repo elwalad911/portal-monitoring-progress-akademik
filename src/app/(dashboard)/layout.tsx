@@ -87,7 +87,7 @@ export default function DashboardLayout({
   return (
     <div className="flex min-h-screen bg-background text-foreground transition-colors duration-300">
       <ProgressBar />
-      <PageTransition className="min-h-screen">
+      <PageTransition className="min-h-screen w-full min-w-0">
         {/* Mobile drawer */}
         <MobileDrawer
           open={mobileDrawerOpen}
@@ -107,8 +107,8 @@ export default function DashboardLayout({
         {/* Main content */}
         <div
           className={cn(
-            "flex-1 flex flex-col min-w-0",
-            sidebarCollapsed ? "ml-20" : "ml-72"
+            "flex min-h-screen min-w-0 flex-1 flex-col transition-[margin] duration-300",
+            sidebarCollapsed ? "lg:ml-20" : "lg:ml-72"
           )}
         >
           <Topbar
@@ -122,10 +122,11 @@ export default function DashboardLayout({
               });
             }}
             onProfileMenuOpen={() => setMobileDrawerOpen(true)}
+            onMenuOpen={() => setMobileDrawerOpen(true)}
             onCommandOpen={() => setCommandOpen(true)}
           />
 
-          <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-24 lg:p-6 lg:pb-6">
             {children}
           </main>
         </div>

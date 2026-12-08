@@ -44,13 +44,12 @@ export function notify({
 }) {
   const preset: Record<ToastVariant, Record<string, any>> = {
     default: {},
-    success: { className: "border-emerald/20 bg-emerald/5" },
-    error: { className: "border-rose/20 bg-rose/5" },
-    warning: { className: "border-amber/20 bg-amber/5" },
-    info: { className: "border-sky/20 bg-sky/5" },
+    success: { className: "border-emerald-500/30 bg-emerald-500/10" },
+    error: { className: "border-rose-500/30 bg-rose-500/10" },
+    warning: { className: "border-amber-500/30 bg-amber-500/10" },
+    info: { className: "border-sky-500/30 bg-sky-500/10" },
   };
-  const method =
-    variant === "default" ? "success" : (variant as keyof typeof toast);
+  const method = variant === "default" ? "message" : variant;
   return (toast as any)[method](title, {
     description,
     ...preset[variant],

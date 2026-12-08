@@ -289,6 +289,35 @@
   animation: float 7s ease-in-out infinite;
 }
 
+/* ---------- Overlay, modal, dan tabel ---------- */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-overlay-in {
+  animation: overlay-in 0.18s ease-out;
+}
+
+.animate-modal-in {
+  animation: modal-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 /* prefers-reduced-motion: matikan animasi berat */
 @media (prefers-reduced-motion: reduce) {
   .mesh-blob {
@@ -300,6 +329,10 @@
   }
   .animate-shake,
   .animate-float {
+    animation: none;
+  }
+  .animate-overlay-in,
+  .animate-modal-in {
     animation: none;
   }
   .field-float > label,

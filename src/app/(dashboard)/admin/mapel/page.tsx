@@ -1,15 +1,38 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
+import { BookOpen, GraduationCap, Tag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createMapel, updateMapel, deleteMapel } from "@/lib/actions/master";
-import { type MapelInput } from "@/lib/validations/master";
-import { DataTable } from "@/components/shared/data-table";
-import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
+import { mapelSchema } from "@/lib/validations/master";
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableFilter,
+} from "@/components/shared/data-table";
+import { PageHeader } from "@/components/shared/page-header";
+import {
+  FormError,
+  SelectField,
+  TextField,
+} from "@/components/shared/form-controls";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Modal } from "@/components/ui/modal";
+import { notify } from "@/components/ui/toaster";
+import { formatTanggal } from "@/lib/utils/format";
+import {
+  serverFieldErrors,
+  zodFieldErrors,
+  type ActionResult,
+} from "@/lib/utils/form";
+import { cn } from "@/lib/utils";
 
 interface MapelRow {
   id: string;
@@ -20,10 +43,15 @@ interface MapelRow {
   created_at: string | null;
 }
 
+const KATEGORI_OPTIONS = [
+  { value: "UMUM", label: "Umum" },
+  { value: "DINIYAH", label: "Diniyah" },
+];
+
 export default function MapelPage() {
   const [mapelData, setMapelData] = useState<MapelRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [pageError, setPageError] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<MapelRow | null>(null);
 
   const loadMapel = useCallback(async () => {
@@ -41,229 +69,335 @@ export default function MapelPage() {
   }, [loadMapel]);
 
   async function handleDelete(id: string) {
-    const result = await deleteMapel(id);
-    if (result?.error) {
-      setPageError(result.error);
+    const target = mapelData.find((row) => row.id === id);
+    const result = (await deleteMapel(id)) as ActionResult;
+
+    if (result.error) {
+      notify({
+        title: "Gagal menghapus mata pelajaran",
+        description: result.error,
+        variant: "error",
+      });
       return;
     }
-    setPageError(null);
+
+    notify({
+      title: "Mata pelajaran dihapus",
+      description: `${target?.nama_mapel ?? "Data mapel"} berhasil dihapus.`,
+      variant: "success",
+    });
     await loadMapel();
   }
 
-  const columns = [
-    { key: "kode_mapel", label: "Kode Mapel" },
-    { key: "nama_mapel", label: "Nama Mata Pelajaran" },
-    { key: "kategori", label: "Kategori" },
-    { key: "kkm", label: "KKM" },
-    { key: "created_at", label: "Dibuat Pada" },
+  const columns: Array<DataTableColumn<MapelRow>> = [
+    {
+      key: "kode_mapel",
+      label: "Kode",
+      render: (row) => (
+        <span className="inline-flex rounded-md border border-border/70 bg-muted/50 px-2 py-1 font-mono text-[11px] font-medium text-foreground">
+          {row.kode_mapel}
+        </span>
+      ),
+    },
+    {
+      key: "nama_mapel",
+      label: "Mata Pelajaran",
+      render: (row) => (
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="font-medium text-foreground">{row.nama_mapel}</span>
+        </div>
+      ),
+    },
+    {
+      key: "kategori",
+      label: "Kategori",
+      render: (row) => (
+        <Badge variant={row.kategori === "DINIYAH" ? "success" : "info"}>
+          {row.kategori === "DINIYAH" ? "Diniyah" : "Umum"}
+        </Badge>
+      ),
+    },
+    {
+      key: "kkm",
+      label: "KKM",
+      align: "left",
+      sortValue: (row) => row.kkm,
+      render: (row) => (
+        <div className="flex items-center gap-2.5">
+          <span className="w-10 font-mono text-xs font-semibold text-foreground">
+            {row.kkm}
+          </span>
+          <span className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+            <span
+              className={cn(
+                "block h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500"
+              )}
+              style={{ width: `${Math.min(Math.max(Number(row.kkm), 0), 100)}%` }}
+            />
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "created_at",
+      label: "Dibuat",
+      sortValue: (row) => row.created_at ?? "",
+      render: (row) => (
+        <span className="text-xs text-muted-foreground">
+          {formatTanggal(row.created_at)}
+        </span>
+      ),
+      hideOnMobile: true,
+    },
+  ];
+
+  const totalDiniyah = useMemo(
+    () => mapelData.filter((row) => row.kategori === "DINIYAH").length,
+    [mapelData]
+  );
+
+  const filters: Array<DataTableFilter<MapelRow>> = [
+    {
+      id: "kategori",
+      label: "Kategori",
+      options: KATEGORI_OPTIONS,
+      getValue: (row) => row.kategori,
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Manajemen Mata Pelajaran</CardTitle>
-            </CardHeader>
-            <CardContent className="py-0">
-              <p className="text-sm text-muted-foreground">
-                Kelola data mata pelajaran Umum dan Diniyah beserta KKM.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-        <MapelForm
-          onSaved={loadMapel}
-          editRow={editingRow}
-          onCloseEdit={() => setEditingRow(null)}
-        />
-      </div>
+      <PageHeader
+        eyebrow="Kurikulum"
+        title="Manajemen Mata Pelajaran"
+        description="Kelola data mata pelajaran Umum dan Diniyah beserta Kriteria Ketuntasan Minimal (KKM)."
+        icon={<BookOpen className="h-5 w-5" aria-hidden="true" />}
+        meta={
+          <>
+            <Badge variant="success">{mapelData.length} mata pelajaran</Badge>
+            <Badge variant="info">{totalDiniyah} diniyah</Badge>
+            <Badge variant="outline">
+              {mapelData.length - totalDiniyah} umum
+            </Badge>
+          </>
+        }
+        actions={
+          <Button
+            variant="gradient"
+            onClick={() => {
+              setEditingRow(null);
+              setFormOpen(true);
+            }}
+          >
+            Tambah Mata Pelajaran
+          </Button>
+        }
+      />
 
-      {pageError && (
-        <div className="p-2 rounded bg-red-50 text-red-700 text-sm">
-          {pageError}
-        </div>
-      )}
+      <DataTable<MapelRow>
+        columns={columns}
+        data={mapelData}
+        loading={loading}
+        idExtractor={(row) => row.id}
+        onEdit={(row) => {
+          setEditingRow(row);
+          setFormOpen(true);
+        }}
+        onDelete={handleDelete}
+        deleteLabel={(row) => `${row.kode_mapel} — ${row.nama_mapel}`}
+        filters={filters}
+        searchPlaceholder="Cari kode atau nama mata pelajaran..."
+        emptyTitle="Belum ada mata pelajaran"
+        emptyDescription="Tambahkan mata pelajaran Umum atau Diniyah untuk mulai menyusun kurikulum."
+        emptyIcon={
+          <GraduationCap className="mx-auto h-9 w-9 text-muted-foreground" />
+        }
+      />
 
-      {!loading ? (
-        <DataTable<MapelRow>
-          columns={columns}
-          data={mapelData}
-          idExtractor={(row) => row.id}
-          onEdit={setEditingRow}
-          onDelete={handleDelete}
-        />
-      ) : (
-        <LoadingSkeleton height="400px" />
-      )}
+      <MapelDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        row={editingRow}
+        onSaved={loadMapel}
+      />
     </div>
   );
 }
 
-function MapelForm({
+function MapelDialog({
+  open,
+  onOpenChange,
+  row,
   onSaved,
-  editRow,
-  onCloseEdit,
 }: {
-  onSaved?: () => void;
-  editRow?: MapelRow | null;
-  onCloseEdit?: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  row: MapelRow | null;
+  onSaved: () => void;
 }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState<MapelInput>({
+  const [values, setValues] = useState({
     kode_mapel: "",
     nama_mapel: "",
     kategori: "UMUM",
-    kkm: 70,
+    kkm: "70",
   });
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!editRow) return;
-    setEditingId(editRow.id);
-    setFormData({
-      kode_mapel: editRow.kode_mapel,
-      nama_mapel: editRow.nama_mapel,
-      kategori: editRow.kategori as "UMUM" | "DINIYAH",
-      kkm: editRow.kkm,
+    if (!open) return;
+    setErrors({});
+    setFormError(null);
+    setValues(
+      row
+        ? {
+            kode_mapel: row.kode_mapel,
+            nama_mapel: row.nama_mapel,
+            kategori: row.kategori,
+            kkm: String(row.kkm),
+          }
+        : { kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: "70" }
+    );
+  }, [open, row]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = mapelSchema.safeParse({
+      kode_mapel: values.kode_mapel.trim(),
+      nama_mapel: values.nama_mapel.trim(),
+      kategori: values.kategori,
+      kkm: Number(values.kkm),
     });
-    setError(null);
-    setIsOpen(true);
-  }, [editRow]);
 
-  useEffect(() => {
-    if (error) {
-      const timer = setTimeout(() => setError(null), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [error]);
-
-  function closeForm() {
-    setIsOpen(false);
-    setEditingId(null);
-    onCloseEdit?.();
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-
-    const result = editingId
-      ? await updateMapel(editingId, formData)
-      : await createMapel(formData);
-
-    setIsLoading(false);
-
-    if (result.error) {
-      setError(result.error);
+    if (!parsed.success) {
+      setErrors(zodFieldErrors(parsed.error.issues));
       return;
     }
 
-    setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
-    closeForm();
-    onSaved?.();
+    setErrors({});
+    setSaving(true);
+
+    const result = (row
+      ? await updateMapel(row.id, parsed.data)
+      : await createMapel(parsed.data)) as ActionResult;
+
+    setSaving(false);
+
+    if (result.error) {
+      setErrors(serverFieldErrors(result.details));
+      setFormError(result.error);
+      notify({
+        title: "Gagal menyimpan mata pelajaran",
+        description: result.error,
+        variant: "error",
+      });
+      return;
+    }
+
+    notify({
+      title: row ? "Mata pelajaran diperbarui" : "Mata pelajaran ditambahkan",
+      description: `${parsed.data.nama_mapel} berhasil disimpan.`,
+      variant: "success",
+    });
+    onOpenChange(false);
+    onSaved();
   }
 
   return (
-    <div>
-      <Button
-        onClick={() => {
-          setEditingId(null);
-          setFormData({ kode_mapel: "", nama_mapel: "", kategori: "UMUM", kkm: 70 });
-          onCloseEdit?.();
-          setIsOpen(true);
-        }}
-      >
-        + Tambah Mata Pelajaran
-      </Button>
-
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <Card className="w-full max-w-md bg-white shadow-xl">
-            <CardHeader>
-              <CardTitle>
-                {editingId ? "Edit Mata Pelajaran" : "Tambah Mata Pelajaran"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {error && (
-                <div className="mb-4 p-2 rounded bg-red-50 text-red-700 text-sm">
-                  {error}
-                </div>
-              )}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="kode_mapel">Kode Mapel</Label>
-                  <Input
-                    id="kode_mapel"
-                    value={formData.kode_mapel}
-                    onChange={(e) =>
-                      setFormData({ ...formData, kode_mapel: e.target.value })
-                    }
-                    placeholder="Contoh: DIN-NHW01"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="nama_mapel">Nama Mata Pelajaran</Label>
-                  <Input
-                    id="nama_mapel"
-                    value={formData.nama_mapel}
-                    onChange={(e) =>
-                      setFormData({ ...formData, nama_mapel: e.target.value })
-                    }
-                    placeholder="Contoh: Nahwu (Al-Ajurrumiyah)"
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="kategori">Kategori</Label>
-                  <select
-                    id="kategori"
-                    value={formData.kategori}
-                    onChange={(e) =>
-                      setFormData({ ...formData, kategori: e.target.value as "UMUM" | "DINIYAH" })
-                    }
-                    className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  >
-                    <option value="UMUM">UMUM</option>
-                    <option value="DINIYAH">DINIYAH</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="kkm">KKM (Kriteria Ketuntasan Minimal)</Label>
-                  <Input
-                    id="kkm"
-                    type="number"
-                    value={formData.kkm}
-                    onChange={(e) => setFormData({ ...formData, kkm: Number(e.target.value) })}
-                    placeholder="Contoh: 75"
-                    required
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={closeForm}
-                    disabled={isLoading}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Menyimpan..." : "Simpan"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+    <Modal
+      open={open}
+      onClose={() => {
+        if (!saving) onOpenChange(false);
+      }}
+      title={row ? "Ubah Mata Pelajaran" : "Tambah Mata Pelajaran"}
+      description={
+        row
+          ? "Perbarui nama, kategori, atau KKM mata pelajaran."
+          : "Lengkapi data mata pelajaran baru."
+      }
+      icon={<Tag className="h-5 w-5" aria-hidden="true" />}
+      size="md"
+      hideClose={saving}
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form="mapel-form"
+            variant="gradient"
+            disabled={saving}
+          >
+            {saving ? "Menyimpan..." : "Simpan"}
+          </Button>
         </div>
-      )}
-    </div>
+      }
+    >
+      <form
+        id="mapel-form"
+        onSubmit={handleSubmit}
+        className="space-y-4"
+        noValidate
+      >
+        <FormError message={formError} />
+
+        <TextField
+          id="kode_mapel"
+          label="Kode Mapel"
+          value={values.kode_mapel}
+          onChange={(value) => setValues({ ...values, kode_mapel: value })}
+          placeholder="Contoh: DIN-NHW01"
+          error={errors.kode_mapel}
+          required
+          autoFocus
+        />
+
+        <TextField
+          id="nama_mapel"
+          label="Nama Mata Pelajaran"
+          value={values.nama_mapel}
+          onChange={(value) => setValues({ ...values, nama_mapel: value })}
+          placeholder="Contoh: Nahwu (Al-Ajurrumiyah)"
+          error={errors.nama_mapel}
+          required
+        />
+
+        <SelectField
+          id="kategori"
+          label="Kategori"
+          value={values.kategori}
+          onChange={(value) => setValues({ ...values, kategori: value })}
+          options={KATEGORI_OPTIONS}
+          placeholder="Pilih kategori"
+          error={errors.kategori}
+          required
+        />
+
+        <TextField
+          id="kkm"
+          label="KKM (Kriteria Ketuntasan Minimal)"
+          type="number"
+          value={values.kkm}
+          onChange={(value) => setValues({ ...values, kkm: value })}
+          placeholder="Contoh: 75"
+          error={errors.kkm}
+          hint="Nilai 0 sampai 100."
+          min={0}
+          max={100}
+          required
+        />
+      </form>
+    </Modal>
   );
 }

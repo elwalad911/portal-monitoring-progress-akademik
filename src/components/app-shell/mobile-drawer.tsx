@@ -47,7 +47,7 @@ export function MobileDrawer({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
             onClick={() => setOpen(false)}
             transition={{ duration: 0.2 }}
           />
@@ -58,7 +58,7 @@ export function MobileDrawer({
             exit="exit"
             variants={drawerVariants}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed left-0 top-0 h-full z-30 w-full lg:w-80 bg-card border-r border-border shadow-2xl flex flex-col"
+            className="fixed left-0 top-0 h-full z-50 w-80 max-w-[86vw] bg-card border-r border-border shadow-2xl flex flex-col"
           >
             {/* Header drawer */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">

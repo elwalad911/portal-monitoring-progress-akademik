@@ -2,36 +2,40 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  motion,
-  AnimatePresence,
-  AnimateSharedLayout,
-  LayoutGroup,
-} from "framer-motion";
-import { MoreHorizontal } from "lucide-react";
+import { motion } from "framer-motion";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
-import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { NAV_CONFIG, BREADCRUMB_LABELS, ROLE_LABELS, Role } from "./nav-config";
+import {
+  TooltipProvider,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
+import { NAV_CONFIG, ROLE_LABELS, Role } from "./nav-config";
 
 interface SidebarProps {
-  profile: { full_name?: string | null; email?: string | null; role?: string | null } | null;
+  profile: {
+    full_name?: string | null;
+    email?: string | null;
+    role?: string | null;
+  } | null;
   onLogout: () => void;
   collapsed: boolean;
   setCollapsed: (v: boolean) => void;
 }
 
-const COLLAPSED_WIDTH = "rem(72px)"; // placeholder, diganti dengan class
-const COLLAPSED_CLASS = "w-20";
-const EXPANDED_CLASS = "w-72";
-
 const navTransition = { type: "spring" as const, damping: 26, stiffness: 180 };
 
-export function Sidebar({ profile, onLogout, collapsed, setCollapsed }: SidebarProps) {
+export function Sidebar({
+  profile,
+  onLogout,
+  collapsed,
+  setCollapsed,
+}: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -40,199 +44,183 @@ export function Sidebar({ profile, onLogout, collapsed, setCollapsed }: SidebarP
   const fullName = profile?.full_name || "-";
   const email = profile?.email || "-";
 
-  // initial collapsed dari localStorage (hanya client)
-  const [isCollapsed, setIsCollapsed] = React.useState<boolean>(collapsed);
+  // Preferensi collapse disimpan di localStorage (hanya di klien).
+  const isCollapsed = collapsed;
 
   React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("akademik:sidebar:collapsed");
-      const initial = saved === "1";
-      setIsCollapsed(initial);
-    }
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("akademik:sidebar:collapsed") === "1";
+    if (saved !== collapsed) setCollapsed(saved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("akademik:sidebar:collapsed", isCollapsed ? "1" : "0");
-    }
+    if (typeof window === "undefined") return;
+    localStorage.setItem(
+      "akademik:sidebar:collapsed",
+      isCollapsed ? "1" : "0"
+    );
   }, [isCollapsed]);
 
-  const activeItem = navItems.find((i) => i.href === pathname);
-
-  const handleLogout = () => {
-    onLogout();
-  };
-
   return (
-    <aside className={cn(
-      collapsed ? COLLAPSED_CLASS : EXPANDED_CLASS,
-      "bg-card border-r border-border transition-all duration-300 flex flex-col"
-    )}
-    style={{ width: collapsed ? 72 : 288 }}
-  >
+    <aside
+      className={cn(
+        "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-card/95 backdrop-blur-xl transition-[width] duration-300 lg:flex",
+        isCollapsed ? "w-20" : "w-72"
+      )}
+      aria-label="Navigasi utama"
+    >
       <div className="flex-1 overflow-y-auto">
-        <AnimateSharedLayout>
-          <div className="flex flex-col gap-1">
-            {/* Logo / Header */}
-            <div
-              className={cn(
-                "flex items-center gap-3 px-4 py-5 transition-opacity duration-300",
-                collapsed ? "opacity-0 justify-center pointer-events-none" : "opacity-100"
-              )}
-            >
-              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
-                <span className="text-white font-bold text-sm">PA</span>
-              </div>
-              <div className="min-w-0 flex flex-col">
-                <h2 className="text-sm font-bold gradient-text leading-tight truncate">
+        <div className="flex flex-col gap-1">
+          {/* Logo */}
+          <div
+            className={cn(
+              "flex items-center gap-3 px-4 py-5",
+              isCollapsed && "justify-center px-2"
+            )}
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 shadow-lg shadow-emerald-500/30">
+              <span className="text-sm font-bold text-white">PA</span>
+            </div>
+            {!isCollapsed && (
+              <div className="flex min-w-0 flex-col">
+                <h2 className="truncate text-sm font-bold leading-tight gradient-text">
                   Portal Akademik
                 </h2>
-                <p className="text-[10px] text-muted-foreground truncate">
+                <p className="truncate text-[10px] text-muted-foreground">
                   Sistem Monitoring Santri
                 </p>
               </div>
-            </div>
-
-            {/* Nav */}
-            <nav className="mt-2 px-2">
-              <AnimatePresence mode="wait">
-                <LayoutGroup>
-                  <div className="space-y-1">
-                    {navItems.map((item) => {
-                    const isActive = pathname === item.href;
-                    return (
-                      <motion.div
-                        key={item.href}
-                        layout
-                        layoutId="nav-bg"
-                        className="relative"
-                        initial={false}
-                      >
-                        <motion.button
-                          layout
-                          layoutId={`nav-item-${item.href}`}
-                          whileHover={{ x: collapsed ? 0 : 4 }}
-                          transition={navTransition}
-                          onClick={() => router.push(item.href)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") router.push(item.href);
-                          }}
-                          role="menuitem"
-                          className={cn(
-                            "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
-                            isActive
-                              ? "bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 shadow-sm shadow-emerald-500/10"
-                              : "text-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-secondary dark:hover:text-accent-foreground"
-                          )}
-                          aria-label={item.label}
-                          title={collapsed ? item.label : undefined}
-                        >
-                          <motion.span
-                            whileHover={{ rotate: collapsed ? 0 : 6 }}
-                            transition={navTransition}
-                            className="w-5 h-5 shrink-0"
-                          >
-                            {item.icon}
-                          </motion.span>
-                          <span className={cn("flex-1", collapsed ? "hidden" : "block")}>
-                            {item.label}
-                          </span>
-                          {isActive && !collapsed && (
-                            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                          )}
-                        </motion.button>
-                        {/* Tooltip saat collapsed */}
-                        {collapsed && (
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="pointer-events-none" />
-                              </TooltipTrigger>
-                              <TooltipContent>{item.label}</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        )}
-                      </motion.div>
-                    );
-                  })}
-                  </div>
-                </LayoutGroup>
-              </AnimatePresence>
-            </nav>
-
-            {/* Tombol collapse */}
-            <div className="px-2 py-3">
-              <motion.button
-                whileHover={{ rotate: 180 }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                onClick={() => setIsCollapsed((v) => !v)}
-                className="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-secondary dark:hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={isCollapsed ? "Buka sidebar" : "Tutup sidebar"}
-              >
-                <MoreHorizontal className="h-4 w-4" />
-                <span className={cn(collapsed ? "block" : "hidden")}>Buka</span>
-                <span className={cn(!collapsed ? "block" : "hidden")}>Tutup</span>
-              </motion.button>
-            </div>
+            )}
           </div>
-        </AnimateSharedLayout>
+
+          {/* Nav */}
+          <nav className="mt-2 px-2" aria-label="Menu peran">
+            <ul className="space-y-1">
+              {navItems.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <li key={item.href}>
+                    <motion.button
+                      whileHover={{ x: isCollapsed ? 0 : 4 }}
+                      transition={navTransition}
+                      onClick={() => router.push(item.href)}
+                      role="menuitem"
+                      aria-current={isActive ? "page" : undefined}
+                      aria-label={item.label}
+                      title={isCollapsed ? item.label : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                        isCollapsed && "justify-center px-2",
+                        isActive
+                          ? "border border-emerald-500/20 bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-700 shadow-sm shadow-emerald-500/10 dark:text-emerald-300"
+                          : "text-foreground hover:bg-accent hover:text-accent-foreground"
+                      )}
+                    >
+                      <span className="h-5 w-5 shrink-0" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                      {!isCollapsed && (
+                        <span className="flex-1 text-left">{item.label}</span>
+                      )}
+                      {isActive && !isCollapsed && (
+                        <span
+                          className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </motion.button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      </div>
+
+      {/* Collapse */}
+      <div className="px-2 py-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed(!isCollapsed)}
+          className={cn(
+            "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isCollapsed && "justify-center px-2"
+          )}
+          aria-label={isCollapsed ? "Buka sidebar" : "Tutup sidebar"}
+          aria-pressed={isCollapsed}
+        >
+          {isCollapsed ? (
+            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <>
+              <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+              <span>Sembunyikan</span>
+            </>
+          )}
+        </button>
       </div>
 
       {/* Footer profil */}
       <div className="border-t border-border p-3">
-        <div className="flex items-center gap-3 px-2 py-2">
+        <div
+          className={cn(
+            "flex items-center gap-3 rounded-xl px-2 py-2",
+            isCollapsed && "justify-center px-0"
+          )}
+        >
           <Avatar
             fallback={fullName.charAt(0).toUpperCase()}
-            className="h-8 w-8"
+            className="h-8 w-8 border border-emerald-500/20 bg-gradient-to-br from-emerald-500/15 to-teal-500/15 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
             aria-label={`Avatar ${fullName}`}
           />
-          <div className={cn("min-w-0", collapsed ? "hidden" : "block")}>
-            <p className="text-sm font-semibold text-foreground truncate">{fullName}</p>
-            <Badge variant="secondary" className="text-[10px]">
-              {ROLE_LABELS[role] || role}
-            </Badge>
-            {collapsed ? null : (
-              <p className="text-xs text-muted-foreground truncate">{email}</p>
-            )}
-          </div>
-          {collapsed && (
+          {!isCollapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">
+                {fullName}
+              </p>
+              <Badge variant="secondary" className="mt-0.5 text-[10px]">
+                {ROLE_LABELS[role] || role}
+              </Badge>
+              <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                {email}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className={cn("mt-2", isCollapsed && "flex justify-center")}>
+          {isCollapsed ? (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="pointer-events-none" />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9"
+                    onClick={onLogout}
+                    aria-label="Keluar dari sesi"
+                  >
+                    <span className="h-4 w-4 text-base" aria-hidden="true">
+                      ⏻
+                    </span>
+                  </Button>
                 </TooltipTrigger>
-                <TooltipContent>
-                  {fullName} ({ROLE_LABELS[role] || role})
-                </TooltipContent>
+                <TooltipContent>Keluar</TooltipContent>
               </Tooltip>
             </TooltipProvider>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onLogout}
+              className="w-full"
+              aria-label="Keluar dari sesi"
+            >
+              Keluar
+            </Button>
           )}
         </div>
-        <div className={cn("mt-2", collapsed ? "hidden" : "block")}>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLogout}
-            className="w-full"
-            aria-label="Keluar dari sesi"
-          >
-            Keluar
-          </Button>
-        </div>
-        {collapsed && (
-          <div className="mt-2 px-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8"
-              onClick={handleLogout}
-              aria-label="Keluar"
-            >
-              <span className="sr-only">Keluar</span>
-              <span className="h-4 w-4">⚡</span>
-            </Button>
-          </div>
-        )}
       </div>
     </aside>
   );
