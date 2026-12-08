@@ -176,6 +176,119 @@
   }
 }
 
+/* ---------- Field dengan floating label (halaman login) ---------- */
+/* Ditulis di luar @layer agar menang atas utility Tailwind bawaan Input. */
+.field-float {
+  position: relative;
+}
+
+.field-float > input {
+  height: 3.5rem;
+  padding: 1.4rem 1rem 0.45rem 2.75rem;
+  border: 0;
+  border-radius: 0.9375rem;
+  background-color: hsl(var(--background));
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+
+.field-float > input:focus,
+.field-float > input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.field-float--password > input {
+  padding-right: 3.5rem;
+}
+
+.field-float > label {
+  position: absolute;
+  left: 2.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  transition: top 0.16s ease, font-size 0.16s ease, font-weight 0.16s ease,
+    color 0.16s ease;
+}
+
+.field-float > input:focus ~ label,
+.field-float > input:not(:placeholder-shown) ~ label {
+  top: 1.05rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #047857;
+}
+
+.dark .field-float > input:focus ~ label,
+.dark .field-float > input:not(:placeholder-shown) ~ label {
+  color: #34d399;
+}
+
+.field-float-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  transition: color 0.16s ease;
+}
+
+.field-float:focus-within .field-float-icon {
+  color: #059669;
+}
+
+.dark .field-float:focus-within .field-float-icon {
+  color: #34d399;
+}
+
+/* ---------- Animasi kustom ---------- */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-shake {
+  animation: shake 0.45s ease-in-out;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.animate-float {
+  animation: float 7s ease-in-out infinite;
+}
+
 /* prefers-reduced-motion: matikan animasi berat */
 @media (prefers-reduced-motion: reduce) {
   .mesh-blob {
@@ -184,5 +297,13 @@
   .animate-shimmer::after {
     animation: none;
     display: none;
+  }
+  .animate-shake,
+  .animate-float {
+    animation: none;
+  }
+  .field-float > label,
+  .field-float-icon {
+    transition: none;
   }
 }
