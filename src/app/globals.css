@@ -29,6 +29,15 @@
     --destructive: 0 72% 55%;       /* rose-500 */
     --destructive-foreground: 0 0% 100%;
 
+    --success: 162 78% 41%;         /* emerald-500 */
+    --success-foreground: 0 0% 100%;
+    --warning: 38 93% 51%;          /* amber-500 */
+    --warning-foreground: 0 0% 100%;
+    --danger: 347 88% 62%;          /* rose-500 */
+    --danger-foreground: 0 0% 100%;
+    --info: 194 95% 50%;            /* sky-500 */
+    --info-foreground: 0 0% 100%;
+
     --border: 155 40% 88%;          /* rgba(16,185,129,0.12) approx */
     --input: 155 40% 88%;
     --ring: 155 84% 46%;
@@ -59,6 +68,15 @@
 
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
+
+    --success: 162 78% 30%;         /* emerald-600 dark */
+    --success-foreground: 140 25% 8%;
+    --warning: 38 93% 43%;          /* amber-600 dark */
+    --warning-foreground: 140 25% 8%;
+    --danger: 347 88% 50%;          /* rose-600 dark */
+    --danger-foreground: 0 0% 100%;
+    --info: 194 95% 40%;            /* sky-600 dark */
+    --info-foreground: 140 25% 8%;
 
     --border: 140 20% 16%;          /* rgba(255,255,255,0.08) */
     --input: 140 20% 16%;

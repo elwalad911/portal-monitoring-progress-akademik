@@ -1,144 +1,346 @@
-# DESIGN.md — UI/UX Design System & Stitch AI Guidelines
+# Prompt Redesign UI: Portal Monitoring Progres Akademik Santri
 
-**Nama Proyek:** Portal Monitoring Progres Akademik Santri (RBAC & RLS)  
-**Target Desain:** Responsive Web Dashboard (Desktop & Mobile-First Input)  
-**Referensi Visual:** Modern Academic SaaS (Terinspirasi dari SRMS Dashboard & Clean Analytics UI)  
-**Kompatibilitas:** Google Stitch AI, Tailwind CSS, & `shadcn/ui`
+Cara pakai:
+1. Paste **PROMPT 0** sekali di awal sesi OpenCode (atau simpan sebagai `AGENTS.md` di root repo).
+2. Jalankan **Fase 1 sampai 4 satu per satu**. Jangan lanjut ke fase berikutnya sebelum fase sebelumnya lolos `typecheck` dan `build`.
+3. Kalau konteks model mulai penuh (DeepSeek Flash 200k), mulai sesi baru, paste ulang PROMPT 0 lalu fase berikutnya.
 
----
-
-## 1. Filosofi Desain (*Design Principles*)
-
-1. **Clean & Structured Academic Clarity:** Mengutamakan keterbacaan angka, nilai ujian, dan grafik capaian dengan latar belakang terang (*soft off-white*), kartu putih bersih (*elevated white cards*), serta pemisahan hierarki visual yang tegas.
-2. **Role-Tailored Workspace:** Setiap peran (`super_admin`, `ustadz`, `santri`, `wali_santri`) memiliki navigasi sidebar dan *widget* dasbor yang fokus hanya pada tugas utamanya tanpa *clutter* (bebas dari modul Tahfidz/Mutaba'ah).
-3. **At-a-Glance Telemetry:** Menggunakan *KPI Scorecard* dengan aksen ikon berwarna lembut (*pastel icon containers*) dan grafik ringkas (*Donut/Bar/Line Chart*) seperti pada referensi SRMS Dashboard agar wali santri maupun pengasuhan langsung memahami kondisi akademik dalam 3 detik.
-4. **Mobile-First for Field Input:** Halaman input nilai bagi Ustadz dirancang agar nyaman diakses melalui *smartphone* maupun tablet saat berada di ruang kelas.
-
----
-
-## 2. Palet Warna (*Color System*)
-
-Mengadaptasi tata letak modern *Student Result Management System* (SRMS) yang dipadukan dengan identitas akademis Islami/Pesantren yang profesional dan menenangkan:
-
-### 2.1 Warna Utama & Permukaan (*Brand & Surfaces*)
-
-| Token Nama | Hex Code | Tailwind Class | Penggunaan Utama |
-| :--- | :--- | :--- | :--- |
-| **Primary Brand (Academic Blue-Teal)** | `#1D4ED8` / `#0F766E` | `bg-blue-700` / `bg-teal-700` | Header logo sidebar, tombol aksi utama (*Primary CTA*), item menu aktif. *(Rekomendasi utama: `#1E40AF` Royal Academic Blue atau `#0D9488` Modern Emerald-Teal)* |
-| **Primary Soft Tint** | `#EFF6FF` / `#F0FDFA` | `bg-blue-50` / `bg-teal-50` | Latar belakang *Welcome Banner*, *hover state* menu, *badge* informasi. |
-| **App Canvas Background** | `#F8FAFC` | `bg-slate-50` | Latar belakang utama area konten (*Main Content Area*). |
-| **Card Surface** | `#FFFFFF` | `bg-white` | Kartu KPI, kontainer tabel nilai, kartu grafik, dan modal form. |
-| **Card Border** | `#E2E8F0` | `border-slate-200` | Garis tepi halus (`1px solid`) untuk memisahkan kartu dari latar belakang. |
-
-### 2.2 Tipografi & Teks (*Typography Colors*)
-
-| Token Nama | Hex Code | Tailwind Class | Penggunaan |
-| :--- | :--- | :--- | :--- |
-| **Text Primary** | `#0F172A` | `text-slate-900` | Judul halaman, angka KPI besar (`85.50`), nama santri. |
-| **Text Secondary** | `#475569` | `text-slate-600` | Label tabel, subjudul, deskripsi pengumuman. |
-| **Text Muted** | `#94A3B8` | `text-slate-400` | *Placeholder* pencarian, timestamp, metadata NIS. |
-
-### 2.3 Warna Semantik & Status Akademik (*Semantic & Grade Badges*)
-
-Digunakan untuk status kelulusan KKM, predikat nilai (`A/B/C/D`), dan *Early Warning System*:
-
-| Status / Predikat | Warna Teks | Warna Latar (Pastel) | Tailwind Badge Class |
-| :--- | :--- | :--- | :--- |
-| **TUNTAS / Predikat A ($\ge 85$)** | `#15803D` | `#DCFCE7` | `bg-emerald-100 text-emerald-700 border-emerald-200` |
-| **BAIK / Predikat B ($75 - 84$)** | `#1D4ED8` | `#DBEAFE` | `bg-blue-100 text-blue-700 border-blue-200` |
-| **CUKUP / Predikat C ($65 - 74$)** | `#B45309` | `#FEF3C7` | `bg-amber-100 text-amber-700 border-amber-200` |
-| **REMEDIAL / Predikat D ($< 65$)** | `#B91C1C` | `#FEE2E2` | `bg-red-100 text-red-700 border-red-200` |
-| **Kategori Mapel: DINIYAH** | `#6D28D9` | `#EDE9FE` | `bg-violet-100 text-violet-700` |
-| **Kategori Mapel: UMUM** | `#0369A1` | `#E0F2FE` | `bg-sky-100 text-sky-700` |
+Keputusan desain yang sudah dikunci:
+- Gaya: glassmorphism + gradient (ala Stripe)
+- Warna: emerald + teal (hijau pesantren modern)
+- Mode: light + dark dengan toggle
+- Animasi: level "wow" (micro-interaction, parallax, counter, page transition)
+- Cakupan: semua halaman + landing page publik baru
+- Bahasa UI: Indonesia penuh
+- Mobile-first (wali santri kebanyakan buka dari HP)
 
 ---
 
-## 3. Tipografi & Skala Ukuran (*Typography Scale*)
+## PROMPT 0: Konteks dan Aturan Main (paste sekali)
 
-* **Font Utama:** `Plus Jakarta Sans` atau `Inter` (Sans-serif modern dengan keterbacaan angka tinggi).
-* **Font Angka/Kode:** `JetBrains Mono` atau `tabular-nums` pada Tailwind (`font-variant-numeric: tabular-nums`) wajib diterapkan pada kolom nilai (`85.50`), NIS (`2026001`), dan kode mapel (`DIN-NHW01`) agar sejajar vertikal di dalam tabel.
+```text
+Kamu adalah Senior Frontend Engineer + UI/UX Designer kelas dunia. Tugasmu: mendesain ulang
+total tampilan proyek "Portal Monitoring Progres Akademik Santri" supaya terlihat seperti
+produk SaaS modern tahun 2026 (setara Stripe, Linear, Vercel), tanpa merusak fungsionalitas.
 
-| Elemen | Ukuran | Font Weight | Line Height | Tailwind Class |
-| :--- | :--- | :--- | :--- | :--- |
-| **Page Title (H1)** | `24px` | `700 (Bold)` | `32px` | `text-2xl font-bold tracking-tight` |
-| **Welcome Banner Title** | `20px` | `700 (Bold)` | `28px` | `text-xl font-bold` |
-| **Card / Section Title (H2)** | `16px` | `600 (SemiBold)` | `24px` | `text-base font-semibold` |
-| **KPI Big Number** | `28px` | `700 (Bold)` | `34px` | `text-3xl font-bold tabular-nums` |
-| **Body & Table Cell** | `14px` | `400 / 500` | `20px` | `text-sm font-medium` |
-| **Caption / Table Header** | `12px` | `600 (SemiBold)` | `16px` | `text-xs font-semibold uppercase tracking-wider` |
+KONTEKS PROYEK
+- Aplikasi monitoring akademik pesantren dengan 4 peran: super_admin, ustadz, wali_santri, dan
+  area analitik/early warning.
+- Backend: Supabase dengan RBAC + RLS. Frontend: Next.js (App Router) + Tailwind.
+- Dev server: http://localhost:3000. Halaman yang sudah ada antara lain /wali dan dashboard
+  super admin (kelas, mata pelajaran, santri, plotting ustadz, analitik & early warning).
+- Seluruh teks antarmuka WAJIB Bahasa Indonesia.
 
----
+ATURAN KERAS (tidak boleh dilanggar)
+1. JANGAN mengubah logika bisnis: RBAC, RLS, middleware, auth, server actions, query/RPC
+   Supabase, skema database, dan tipe database. Kamu hanya boleh mengubah lapisan presentasi
+   (JSX, className, komponen UI, styling, animasi, layout).
+2. Jangan mengubah nama field/prop yang dipakai query. Kalau komponen harus dipecah, pertahankan
+   alur data yang sama.
+3. JANGAN deploy ke Vercel dan jangan sentuh .env / secret apa pun.
+4. Sebelum mengedit, BACA dulu file terkait. Jangan menebak struktur. Cek package.json untuk
+   versi Next, React, Tailwind (v3 atau v4), dan library yang sudah terpasang. Ikuti yang ada,
+   pasang library baru hanya jika benar-benar dibutuhkan (daftar yang diizinkan ada di Fase 1).
+5. Bekerja per file, perubahan kecil dan terverifikasi. Setelah tiap kelompok perubahan jalankan
+   `npm run typecheck` (atau `npx tsc --noEmit`) lalu `npm run build` di akhir fase. Perbaiki
+   semua error sebelum lanjut. ESLint belum dikonfigurasi, jadi typecheck adalah pengaman utama.
+6. Commit per fase dengan pesan jelas (contoh: `feat(ui): fase 1 design system`). Jangan commit
+   file rahasia.
+7. Hormati `prefers-reduced-motion`: semua animasi berat harus mati/diredam untuk pengguna itu.
+8. Aksesibilitas: kontras teks minimal WCAG AA di light dan dark, focus ring terlihat, ukuran
+   target sentuh minimal 44px, semua ikon-only button punya aria-label.
+9. Setiap akhir fase, tulis ringkasan singkat: file yang diubah, yang sudah dites, sisa masalah.
 
-## 4. Layout & Struktur Grid (*Spatial System*)
+BUG YANG SUDAH DIKETAHUI (harus diperbaiki)
+- Sidebar menampilkan NAMA IKON sebagai teks ("LayoutDashboard", "Building2", "BookOpen",
+  "UserCheck", "BarChart3", "Users", "FileText") di samping label menu. Cari akar masalahnya
+  (kemungkinan nama ikon disimpan sebagai string lalu dirender sebagai teks, atau komponen ikon
+  salah dirender) dan perbaiki dengan peta ikon lucide-react yang benar.
+- Grafik "Nilai per Mata Pelajaran" di dashboard wali rusak: bar terpotong, label sumbu-X miring
+  dan berantakan, tinggi chart tidak proporsional dengan banyak ruang kosong di bawahnya.
+- Dashboard Super Admin kosong dan datar, tanpa hierarki visual.
+- Judul menu campur Inggris/Indonesia ("Dasbor", "Dashboard", "Export Rapor PDF"): seragamkan
+  ke Bahasa Indonesia.
 
-Mengadopsi struktur *SRMS Dashboard* dari lampiran gambar Anda:
-
-### 4.1 Kerangka Utama (*App Shell*)
-* **Sidebar Kiri (Fixed Desktop `w-64`, Collapsible Drawer di Mobile):**
-  * Bagian atas sidebar memiliki blok identitas brand berwarna primer (*"PORTAL AKADEMIK — Sistem Monitoring Santri"*).
-  * Area navigasi putih bersih dengan indikator menu aktif berbentuk *pill/rounded rectangle* (`rounded-xl bg-blue-600 text-white`).
-  * Tombol **Logout** terpisah di bagian paling bawah sidebar dengan warna teks merah lembut (`text-red-600`).
-* **Top Header Bar (`h-16 bg-white border-b border-slate-200`):**
-  * Kiri: Tombol *Hamburger* (mobile) + Judul Halaman aktif.
-  * Kanan: *Global Search Input* (`Cari santri / mapel...`), *Role Badge* (misal: `Role: Wali Santri`), dan *User Profile Dropdown* (Avatar + Nama + Role).
-* **Main Content Area (`p-6 max-w-7xl mx-auto space-y-6`):**
-  * Grid responsif 12 kolom (`grid-cols-1 md:grid-cols-2 lg:grid-cols-4` untuk KPI Cards).
-
-### 4.2 Radius & Elevasi (*Border Radius & Shadows*)
-* **Cards & Containers:** `rounded-2xl` (`16px`), `border border-slate-200/80`, `shadow-xs` (`0 1px 3px rgba(15, 23, 42, 0.04)`).
-* **Buttons & Inputs:** `rounded-lg` (`8px`), tinggi standar `h-10` (`40px`).
-* **Status Badges:** `rounded-full` (`9999px`) dengan padding `px-2.5 py-0.5`.
-
----
-
-## 5. Spesifikasi Komponen UI Utama
-
-### 5.1 Welcome Banner (Atas Dasbor)
-* Kartu horizontal penuh (`rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50/70 to-white border border-blue-100 p-6`).
-* Menampilkan sapaan personal: *"Assalamu'alaikum, [Nama User]!"* beserta subteks konteks semester aktif (*"Tahun Ajaran 2026/2027 — Semester Ganjil"*).
-
-### 5.2 KPI Scorecard (4 Kartu Sejajar)
-Setiap kartu mengikuti pola visual lampiran SRMS:
-* Ikon di sisi kiri dalam kotak membulat berlatar pastel (`w-12 h-12 rounded-xl flex items-center justify-center`).
-* Label metrik di atas (`text-xs font-medium text-slate-500`), angka utama tebal (`text-2xl font-bold text-slate-900`), dan sub-label status di bawahnya.
-* **Variasi per Role:**
-  * *Wali / Santri:* `Rata-Rata Nilai (82.45)`, `Total Mapel (8)`, `Mapel Tuntas (7)`, `Perlu Remedial (1)`.
-  * *Super Admin:* `Total Santri`, `Total Ustadz`, `Rata-Rata Pondok`, `Santri Rawan KKM (Early Warning)`.
-
-### 5.3 Tabel Nilai & Form Input Ustadz
-* **Tabel Rincian Nilai (Santri/Wali):**
-  * Kolom: `Mata Pelajaran`, `Kategori (Umum/Diniyah)`, `KKM`, `Harian (30%)`, `UTS (30%)`, `UAS (40%)`, `Nilai Akhir`, `Predikat`, `Status`.
-  * Dilengkapi filter dropdown `Semester` dan tombol `Export Rapor PDF`.
-* **Form Input Nilai Batch (Ustadz):**
-  * Filter atas: Pilih `Kelas` dan `Mata Pelajaran` yang diampu.
-  * Baris per santri berisi input angka (`type="number" min="0" max="100"`) untuk **Harian**, **UTS**, dan **UAS** dengan pratinjau *real-time* kolom **Nilai Akhir** dan badge **Tuntas/Remedial** sebelum menekan tombol **Simpan Semua Nilai**.
-
-### 5.4 Visualisasi Grafik (*Charts*)
-* **Donut Chart (*Performance Overview*):** Menampilkan persentase perbandingan mata pelajaran `Tuntas` vs `Remedial` dengan angka rata-rata di tengah donat (mengadaptasi *Performance Overview* pada referensi SRMS).
-* **Grouped Bar Chart:** Membandingkan `Nilai Akhir` santri terhadap garis batas `KKM` per mata pelajaran.
+Balas "SIAP" lalu rangkum pemahamanmu dalam maksimal 8 baris, tanpa mengubah kode apa pun.
+Tunggu perintah fase.
+```
 
 ---
 
-## 6. Prompt Siap Pakai untuk Google Stitch AI
+## FASE 1: Audit, Setup, dan Design System
 
-Salin dan tempel (*copy-paste*) prompt di bawah ini ke dalam **Google Stitch** (pilih mode **Web**) untuk menghasilkan desain UI/UX yang presisi sesuai proyek Anda:
+```text
+FASE 1: Audit + Design System. Hanya fondasi, belum menyentuh halaman.
 
-### Prompt 1: Dasbor Wali Santri & Transkrip Akademik
-> *"Design a modern, clean, responsive web dashboard UI for 'Portal Monitoring Akademik Santri' (Islamic Boarding School Student Academic Result Portal). Use a light off-white background (#F8FAFC) with crisp white cards (#FFFFFF), subtle slate borders (#E2E8F0), and an Academic Royal Blue (#1E40AF) primary theme.
-> On the left, create a fixed sidebar with a blue top header logo 'PORTAL AKADEMIK', rounded pill active menu items ('Dashboard', 'Rapor & Nilai', 'Grafik Perkembangan', 'Unduh Transkrip PDF', 'Profil'), and a red 'Logout' button at the bottom.
-> On the top bar, show the page title 'Dashboard Akademik', a search bar, a role badge 'Wali Santri', and a user profile avatar.
-> In the main content area:
-> 1. A soft blue gradient welcome banner saying 'Assalamu'alaikum, Bapak Budi Santoso!' with subtitle 'Monitoring Progres Akademik Anak: Muhammad Zaki (Kelas 1-B) — Semester Ganjil 2026/2027'.
-> 2. A 4-column row of KPI stat cards with pastel rounded icon boxes: 'Rata-Rata Nilai: 84.50', 'Mata Pelajaran: 8 Mapel', 'Tuntas KKM: 7 Mapel' (emerald green accent), and 'Perlu Remedial: 1 Mapel' (amber/red accent).
-> 3. A 2-column middle section: on the left (65% width), a clean 'Rincian Nilai Akademik' table with columns: Mata Pelajaran, Kategori badge ('DINIYAH' in purple, 'UMUM' in sky blue), KKM, Harian, UTS, UAS, Nilai Akhir (bold), Predikat badge ('A', 'B', 'C'), and Status badge ('TUNTAS' green, 'REMEDIAL' red), plus an 'Export PDF' button. On the right (35% width), a 'Ringkasan Ketuntasan' donut chart showing 87.5% Tuntas in the center with legend.
-> Ensure clean typography (Plus Jakarta Sans), generous padding, and clear visual hierarchy."*
+LANGKAH A. AUDIT (jangan edit dulu)
+1. Baca package.json, tailwind config / globals.css, app/layout.tsx, dan struktur folder
+   app/ dan components/.
+2. Buat daftar singkat: versi Next/Tailwind, library UI yang sudah ada, daftar route, komponen
+   layout (sidebar/header), dan lokasi komponen chart.
+3. Temukan akar bug ikon sidebar dan bug chart wali. Jelaskan penyebabnya dalam 2-3 kalimat.
 
-### Prompt 2: Halaman Input Nilai Ustadz (Teacher Gradebook)
-> *"Design a responsive web interface for a teacher ('Ustadz Pengampu') inside 'Portal Monitoring Akademik Santri' to input student exam scores. Keep the same left sidebar and clean white-on-slate (#F8FAFC) aesthetic with Royal Blue (#1E40AF) accents.
-> At the top of the main area, include a filter bar card with dropdowns for 'Kelas: 1-B', 'Mata Pelajaran: Nahwu (Al-Ajurrumiyah) — KKM: 75', and 'Semester: Ganjil 2026/2027', alongside a primary button 'Simpan Semua Nilai'.
-> Below it, display a structured batch-entry data table for students with columns: No, NIS, Nama Santri, Input Harian (30%), Input UTS (30%), Input UAS (40%), Auto-Calculated Nilai Akhir (bold tabular numbers), and live Status badge ('TUNTAS' green or 'REMEDIAL' red). Include clean numeric input fields with focus rings and an optional 'Catatan Evaluasi' text input."*
+LANGKAH B. DEPENDENCY (hanya ini yang boleh dipasang bila belum ada)
+- framer-motion (atau `motion`), lucide-react, next-themes, recharts, clsx, tailwind-merge,
+  class-variance-authority, sonner (toast), cmdk (command palette).
+- Font: Plus Jakarta Sans (heading + body) dan Geist Mono atau JetBrains Mono (angka/kode) via
+  next/font. Jangan pakai CDN.
 
-### Prompt 3: Dasbor Super Admin & Early Warning System
-> *"Design a Super Admin academic analytics dashboard for 'Portal Monitoring Akademik Santri' using the same clean light SaaS aesthetic (#F8FAFC canvas, white cards, #1E40AF primary color).
-> Include 4 top KPI cards: 'Total Santri Aktif: 320', 'Ustadz Pengampu: 24', 'Rata-Rata Nilai Pondok: 81.2', and 'Santri Rawan KKM: 14' (highlighted in soft red/amber).
-> Below the KPIs, show a 2-column grid: on the left, a bar chart comparing average scores across classes ('1-A', '1-B', '2-A', '2-B'). On the right, an 'Early Warning System — Santri di Bawah KKM' alert card listing students with 2 or more subjects below KKM, showing their Name, Class, Average Score, and red 'CRITICAL' or amber 'WARNING' badges."*
+LANGKAH C. DESIGN TOKENS (di globals.css, pakai CSS variables supaya light/dark otomatis)
+- Palet emerald + teal:
+  - primary: emerald-500/600; accent: teal-400/500; gradient brand:
+    `linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #06b6d4 100%)`
+  - Light: background #f6faf9 (sedikit kehijauan), surface putih translucent.
+  - Dark: background #06100e / #0a1613, surface rgba(255,255,255,0.04-0.08).
+  - Warna semantik: success (emerald), warning (amber), danger (rose), info (sky).
+- Token radius (kartu 20-24px, tombol 12px), shadow berlapis lembut, border 1px
+  rgba(255,255,255,0.08) di dark / rgba(16,185,129,0.12) di light.
+- Utility kelas glass: `.glass` (backdrop-blur-xl, bg translucent, border halus, shadow),
+  `.glass-strong`, `.gradient-text`, `.gradient-border`, `.mesh-bg` (latar mesh gradient
+  emerald/teal beranimasi pelan dengan blob blur), `.noise` (tekstur noise tipis opsional).
+- Dark mode: next-themes dengan attribute="class", defaultTheme="system", tanpa flash saat load.
+
+LANGKAH D. KOMPONEN PRIMITIF (folder components/ui/, semua typed, dukung dark mode)
+Button (varian: primary gradient, secondary glass, ghost, danger; ada state loading), Card
+(glass), Badge, Input, Select, Tabs, Skeleton (shimmer), EmptyState (ilustrasi SVG sederhana +
+CTA), AnimatedCounter (hitung naik saat masuk viewport), Avatar, Tooltip, ThemeToggle
+(animasi matahari/bulan), PageTransition (fade+slide pakai framer-motion), Reveal (scroll
+reveal), Spotlight/hover-glow card (efek cahaya mengikuti kursor), Toaster (sonner).
+Tambahkan juga helper `cn()`.
+
+KRITERIA SELESAI
+- `npm run typecheck` dan `npm run build` lulus.
+- Buat halaman sementara /_design (hanya dev) yang memamerkan semua primitif di light dan dark.
+- Tidak ada perubahan pada logika data/auth.
+- Commit: `feat(ui): fase 1 design system`.
+```
+
+---
+
+## FASE 2: App Shell (Layout, Sidebar, Navigasi)
+
+```text
+FASE 2: App Shell untuk semua role (super_admin, ustadz, wali_santri). Pakai design system
+Fase 1. Jangan ubah logika role/redirect/guard.
+
+SIDEBAR (desktop)
+- Glass sidebar, bisa collapsible (lebar penuh <-> hanya ikon) dengan animasi spring; status
+  tersimpan di localStorage.
+- Logo + nama "Portal Akademik" dengan gradient text, subjudul "Sistem Monitoring Santri".
+- Menu per role dari satu konfigurasi terpusat bertipe kuat (label Indonesia, ikon
+  lucide-react yang DIRENDER SEBAGAI KOMPONEN, bukan teks). Pasti menyelesaikan bug nama ikon.
+  Contoh menu super admin: Dasbor, Kelas, Mata Pelajaran, Santri, Plotting Ustadz,
+  Analitik & Early Warning.
+- Item aktif: pill gradient dengan indikator `layoutId` yang bergeser halus (framer-motion).
+  Hover: ikon bergeser/bergoyang tipis. Tooltip muncul saat sidebar collapsed.
+- Footer: kartu profil pengguna (avatar inisial gradient, nama, peran sebagai Badge, email) dan
+  tombol "Keluar" (logika signOut tetap).
+
+TOPBAR
+- Glass, sticky, blur saat discroll. Isi: breadcrumb otomatis dari pathname (Bahasa Indonesia),
+  tombol pencarian/command palette, notifikasi (bell dengan titik indikator dan popover),
+  ThemeToggle, chip tahun ajaran (misal "Ganjil 2025/2026"), avatar menu.
+- Command palette (Ctrl/Cmd+K) pakai cmdk: navigasi cepat ke semua halaman sesuai role, ganti
+  tema, keluar.
+
+MOBILE
+- Sidebar jadi drawer geser dari kiri; tambahkan bottom navigation bar glass (maks 4-5 item
+  utama per role) dengan safe-area padding. Topbar ringkas.
+
+TRANSISI
+- PageTransition antar-halaman (fade + slide 8-12px, durasi 250-350ms). Progress bar tipis
+  gradient di atas layar saat navigasi.
+
+KRITERIA SELESAI
+- Tidak ada lagi nama ikon yang tampil sebagai teks. Semua label Indonesia.
+- Navigasi benar untuk setiap role; redirect/guard bawaan tetap berfungsi.
+- Lolos typecheck + build; cek manual di lebar 375px, 768px, 1440px, light dan dark.
+- Commit: `feat(ui): fase 2 app shell`.
+```
+
+---
+
+## FASE 3: Redesign Per Halaman (jalankan sub-fase satu per satu)
+
+### 3A. Landing Page Publik (halaman "/")
+
+```text
+FASE 3A: Landing page publik baru di route "/".
+Periksa dulu apakah "/" saat ini hanya redirect ke login atau ke dashboard sesuai sesi. Jika
+pengguna sudah login, perilaku redirect ke dashboard sesuai role HARUS tetap. Hanya
+pengunjung anonim yang melihat landing page.
+
+BAGIAN-BAGIAN (semua Bahasa Indonesia, copy singkat dan meyakinkan, tanpa klaim angka palsu)
+1. Navbar glass sticky: logo, tautan anchor (Fitur, Peran, Cara Kerja), ThemeToggle, tombol
+   "Masuk" gradient.
+2. Hero: latar `.mesh-bg` emerald/teal dengan blob bergerak dan efek PARALLAX halus mengikuti
+   scroll/kursor. Headline besar dengan gradient text, contoh:
+   "Pantau perkembangan akademik santri, kapan saja, di mana saja." Subjudul 1-2 kalimat,
+   dua CTA ("Masuk ke Portal", "Lihat Fitur"). Di sisi kanan/bawah: mockup dashboard dalam
+   bingkai glass yang melayang dan miring sedikit (3D tilt mengikuti kursor).
+3. Fitur (bento grid, kartu besar-kecil berbeda ukuran): Rapor & nilai real-time, Early
+   Warning santri berisiko, Plotting ustadz, Cetak rapor PDF, Keamanan data per peran, Akses
+   dari HP. Tiap kartu punya ikon lucide, hover-glow mengikuti kursor.
+4. Peran: 3 kartu (Wali Santri, Ustadz, Super Admin) dengan daftar manfaat singkat.
+5. Cara Kerja: 3 langkah bernomor dengan garis penghubung yang tergambar saat di-scroll.
+6. CTA penutup dengan latar gradient dan tombol Masuk.
+7. Footer sederhana (nama pesantren sebagai placeholder yang mudah diganti, tahun otomatis).
+
+ANIMASI: scroll reveal bertahap (stagger), counter pada angka bila ada, tombol magnetic
+hover, gradient border berputar pelan di kartu utama. Semua dimatikan bila reduced-motion.
+SEO dasar: metadata title/description, Open Graph, semantic HTML (h1 tunggal).
+Selesai bila: skor Lighthouse performa tidak anjlok (hindari gambar berat, pakai SVG/CSS),
+responsif 375px sampai 1440px, light dan dark rapi. Commit: `feat(ui): landing page`.
+```
+
+### 3B. Halaman Login
+
+```text
+FASE 3B: Redesign halaman login. JANGAN ubah logika autentikasi, validasi server, atau redirect.
+
+- Layout dua kolom di desktop: kiri panel visual (mesh gradient emerald/teal, logo, kutipan
+  singkat/nilai pesantren, elemen mengambang dengan parallax halus), kanan kartu login glass.
+  Di mobile: satu kolom, panel visual jadi header ringkas.
+- Form: input dengan ikon, label mengambang, tombol tampil/sembunyikan password, state loading
+  pada tombol, pesan error inline dengan animasi shake halus, dan toast untuk kegagalan.
+- Fokus input: ring gradient. Tombol utama gradient dengan efek shine saat hover.
+- ThemeToggle di pojok, link kembali ke beranda.
+- Autofocus ke input pertama, dukung Enter untuk submit, aria-live untuk pesan error.
+Selesai bila alur login semua role tetap bekerja persis seperti sebelumnya. Commit:
+`feat(ui): login`.
+```
+
+### 3C. Dashboard Super Admin dan Halaman Kelola
+
+```text
+FASE 3C: Dasbor Super Admin + halaman Kelas, Mata Pelajaran, Santri, Plotting Ustadz.
+Pertahankan semua query dan aksi CRUD yang ada; ubah hanya tampilan dan interaksi.
+
+DASBOR
+- Header sambutan dinamis ("Selamat pagi/siang/sore, Super Admin") + chip tahun ajaran.
+- Kartu statistik (Total Kelas, Mata Pelajaran, Santri, Ustadz, Plotting Pengampu) dengan
+  AnimatedCounter, ikon dalam lingkaran gradient, dan indikator kecil (sparkline dekoratif
+  boleh; JANGAN mengarang data tren yang tidak ada di database).
+- "Aksi Cepat" dibuat bento/tile besar dengan ikon, deskripsi satu baris, dan panah yang
+  bergerak saat hover. Hilangkan kesan tombol datar.
+- Bagian "Ringkasan Early Warning" (jika datanya tersedia dari query yang sudah ada): daftar
+  singkat santri berisiko + tautan ke Analitik. Bila belum ada data, tampilkan EmptyState.
+
+HALAMAN KELOLA (tabel)
+- Komponen DataTable seragam: pencarian instan, filter, sort kolom, sticky header,
+  skeleton saat loading, EmptyState ilustratif, baris dengan hover-glow, aksi di menu titik
+  tiga. Di mobile tabel berubah menjadi daftar kartu.
+- Form tambah/ubah dalam dialog/sheet glass dengan validasi inline dan toast sukses/gagal.
+- Konfirmasi hapus lewat dialog, bukan alert().
+Commit: `feat(ui): super admin`.
+```
+
+### 3D. Dashboard Wali Santri (prioritas, mobile-first)
+
+```text
+FASE 3D: Redesign /wali (Dashboard Wali Santri). Ini halaman yang paling sering dibuka dari
+HP, jadi desain mobile-first. Jangan ubah query nilai, filter anak/tahun ajaran, atau fungsi
+"Cetak Rapor" / export PDF.
+
+- Header: sapaan, pemilih anak sebagai chip/avatar horizontal (bukan select polos) dan pemilih
+  semester/tahun ajaran. Tombol "Cetak Rapor" gradient yang jelas.
+- Kartu KPI (Total Anak, Rata-rata Kelas, Anak Aktif) dengan AnimatedCounter, glass, ikon rapi.
+- GRAFIK NILAI (perbaiki total bug yang ada):
+  - Pakai Recharts, tinggi tetap 320px (desktop) dan 260px (mobile), margin cukup.
+  - Bar dengan gradient: hijau/emerald untuk tuntas, rose untuk di bawah KKM; garis referensi
+    putus-putus bertanda "KKM". Radius bar atas membulat, tooltip glass berisi nama mapel,
+    nilai, dan status.
+  - Label sumbu-X TIDAK miring: potong dengan ellipsis atau gunakan bar horizontal di mobile.
+  - Animasi bar tumbuh saat masuk viewport.
+- Tabel nilai: baris mapel dengan progress bar mini, badge nilai berwarna sesuai ketuntasan,
+  predikat, dan ringkasan di bawah (rata-rata, mapel tertinggi, mapel perlu perhatian).
+- Empty/loading state yang rapi. Konten tidak boleh terpotong di 375px.
+Commit: `feat(ui): dashboard wali`.
+```
+
+### 3E. Dashboard Ustadz
+
+```text
+FASE 3E: Halaman area Ustadz (daftar kelas/mapel yang diampu dan input nilai).
+Pertahankan seluruh logika simpan nilai dan hak akses RLS.
+
+- Kartu kelas/mapel yang diampu dengan progres pengisian nilai (hanya jika bisa dihitung dari
+  data yang sudah ada).
+- Tabel input nilai bergaya spreadsheet: navigasi dengan Tab/Enter, validasi rentang 0-100
+  inline, indikator perubahan belum disimpan, tombol "Simpan" yang sticky di bawah (mobile),
+  toast sukses/gagal, dan status loading per baris/tombol.
+- Highlight otomatis nilai di bawah KKM (rose lembut) dan nilai kosong (amber lembut).
+Commit: `feat(ui): ustadz`.
+```
+
+### 3F. Analitik dan Early Warning
+
+```text
+FASE 3F: Halaman "Analitik & Early Warning". Pertahankan sumber data dan perhitungan yang ada.
+
+- Filter (kelas, mapel, semester) dalam bar glass yang rapi.
+- Ringkasan: kartu jumlah santri Aman / Perlu Perhatian / Berisiko dengan warna semantik dan
+  counter.
+- Visual: distribusi risiko (donut atau bar bertumpuk), rata-rata nilai per mapel (bar dengan
+  garis KKM), dan daftar santri berisiko dengan badge tingkat risiko, alasan singkat, dan
+  tautan detail. Semua chart Recharts dengan tooltip glass, animasi masuk, dan tampilan
+  serasi di dark mode.
+- EmptyState informatif bila belum ada data. Pastikan tidak ada angka yang dikarang.
+Commit: `feat(ui): analitik`.
+```
+
+---
+
+## FASE 4: Polish, Performa, dan QA
+
+```text
+FASE 4: Finishing menyeluruh. Tidak ada fitur baru, hanya penyempurnaan.
+
+1. KONSISTENSI: telusuri semua halaman, samakan spacing (skala 4/8px), radius, bayangan,
+   ukuran font, dan gaya tombol/kartu. Hapus sisa style lama yang bentrok dan kelas CSS mati.
+2. MICRO-INTERACTION: tombol (press scale 0.97), kartu (hover-glow + lift tipis), ikon (gerak
+   halus saat hover), checkbox/switch beranimasi, skeleton shimmer di semua pemuatan data,
+   transisi antar-state yang halus. Semua menghormati reduced-motion.
+3. DARK MODE: audit kontras setiap halaman, perbaiki teks/ikon yang tenggelam, chart, tooltip,
+   input, dan border.
+4. RESPONSIF: uji manual di 375, 414, 768, 1024, 1440 px. Tidak ada scroll horizontal tak
+   disengaja, tidak ada teks terpotong, tabel aman di mobile.
+5. PERFORMA: pastikan animasi hanya memakai transform/opacity, lazy-load komponen berat
+   (chart, command palette), gunakan next/font dan next/image, hindari layout shift. Tidak ada
+   library berat yang tidak terpakai.
+6. AKSESIBILITAS: focus ring, urutan tab, aria-label, kontras AA, heading berurutan.
+7. KEBERSIHAN KODE: hapus halaman /_design sementara, komponen tak terpakai, console.log.
+   Pastikan `npm run typecheck` dan `npm run build` lulus tanpa warning baru.
+8. LAPORAN: buat `UI-REDESIGN-REPORT.md` berisi daftar perubahan per fase, komponen baru,
+   cara menambah menu/halaman baru, dan daftar hal yang sengaja tidak disentuh (RBAC/RLS,
+   query, auth). JANGAN deploy.
+Commit: `chore(ui): fase 4 polish`.
+```
+
+---
+
+## Prompt Cadangan (pakai sesuai kebutuhan)
+
+**Kalau hasil kurang "wow":**
+```text
+Tampilan masih terasa generik. Naikkan kualitas visual: perdalam efek glass (lapisan blur
+bertingkat, highlight tepi atas 1px), perkaya gradient mesh, tambah hierarki tipografi (heading
+lebih besar dan rapat, angka KPI pakai font mono tabular), tambah micro-interaction pada
+elemen yang sering disentuh. Tetap jaga keterbacaan dan performa. Tunjukkan perubahan per
+halaman. Jangan ubah logika data.
+```
+
+**Kalau ada yang rusak setelah redesign:**
+```text
+Setelah perubahan terakhir, [jelaskan masalahnya]. Bandingkan dengan commit sebelumnya
+(`git diff`), temukan perubahan presentasi yang memutus fungsi, lalu perbaiki dengan perubahan
+minimal. Jangan menyentuh logika RBAC/RLS/Supabase. Jalankan typecheck dan build, dan
+laporkan akar masalahnya.
+```
+
+**Kalau konteks penuh / ganti sesi:**
+```text
+Lanjutkan redesign UI. Baca git log dan UI-REDESIGN-REPORT.md (atau commit terakhir) untuk
+mengetahui fase yang sudah selesai. Patuhi aturan di AGENTS.md. Kerjakan fase berikutnya:
+[Fase X].
+```

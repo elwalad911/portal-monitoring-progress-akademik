@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { notFound } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Moon, Sun, Sparkles, Wand2 } from "lucide-react";
 
@@ -57,6 +58,10 @@ export function ToggleThemeButton() {
 }
 
 export default function DesignPage() {
+  if (typeof process !== "undefined" && process.env.NODE_ENV === "production") {
+    notFound();
+  }
+
   const [tabsValue, setTabsValue] = React.useState("overview");
 
   return (
