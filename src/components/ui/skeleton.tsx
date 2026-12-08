@@ -9,19 +9,25 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   width?: string | number;
 }
 
+/**
+ * Skeleton dengan shimmer dua tema. Ukuran diatur lewat className
+ * (mis. `h-4 w-24`); props height/width hanya dipakai bila diberikan.
+ */
 export function Skeleton({
   className,
-  height = "16px",
-  width = "100%",
+  height,
+  width,
+  style,
   ...props
 }: SkeletonProps) {
   return (
     <div
+      aria-hidden="true"
       className={cn(
-        "animate-shimmer rounded-xl bg-muted",
+        "block animate-shimmer rounded-xl bg-muted motion-reduce:animate-none",
         className
       )}
-      style={{ height, width }}
+      style={{ height, width, ...style }}
       {...props}
     />
   );

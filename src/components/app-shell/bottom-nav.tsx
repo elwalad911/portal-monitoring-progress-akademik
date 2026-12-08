@@ -1,30 +1,53 @@
 "use client";
 
-import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  BarChart3,
+  BookOpen,
+  Building2,
+  ClipboardList,
+  FileText,
+  LayoutDashboard,
+  LineChart,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { NAV_CONFIG, MAIN_NAV_BY_ROLE, Role } from "@/components/app-shell/nav-config";
+import {
+  MAIN_NAV_BY_ROLE,
+  Role,
+} from "@/components/app-shell/nav-config";
 
 interface BottomNavProps {
   profile: { role?: string | null } | null;
 }
 
-const ICON_BY_HREF: Record<string, React.ReactNode> = {
-  "/admin": <span>🏠</span>,
-  "/admin/kelas": <span>🏫</span>,
-  "/admin/mapel": <span>📖</span>,
-  "/admin/santri": <span>👥</span>,
-  "/admin/analytics": <span>📊</span>,
-  "/ustadz": <span>🏠</span>,
-  "/ustadz/kelas": <span>🏫</span>,
-  "/ustadz/gradebook": <span>📝</span>,
-  "/santri": <span>🏠</span>,
-  "/santri/grafik": <span>📈</span>,
-  "/santri/profile": <span>👤</span>,
-  "/wali": <span>🏠</span>,
-  "/wali/rapor": <span>📄</span>,
+const NAV_META: Record<string, { label: string; icon: LucideIcon }> = {
+  "/admin": { label: "Dasbor", icon: LayoutDashboard },
+  "/admin/kelas": { label: "Kelas", icon: Building2 },
+  "/admin/mapel": { label: "Mapel", icon: BookOpen },
+  "/admin/santri": { label: "Santri", icon: Users },
+  "/admin/analytics": { label: "Analitik", icon: BarChart3 },
+  "/ustadz": { label: "Dasbor", icon: LayoutDashboard },
+  "/ustadz/kelas": { label: "Kelas", icon: Building2 },
+  "/ustadz/gradebook": { label: "Nilai", icon: ClipboardList },
+  "/santri": { label: "Dasbor", icon: LayoutDashboard },
+  "/santri/grafik": { label: "Grafik", icon: LineChart },
+  "/santri/profile": { label: "Profil", icon: User },
+  "/wali": { label: "Dasbor", icon: LayoutDashboard },
+  "/wali/rapor": { label: "Rapor", icon: FileText },
 };
+
+function isRouteActive(pathname: string, href: string) {
+  if (pathname === href) return true;
+  // Jangan anggap "/admin" aktif untuk semua subhalaman admin.
+  if (href === "/admin" || href === "/ustadz" || href === "/santri" || href === "/wali") {
+    return false;
+  }
+  return pathname.startsWith(`${href}/`);
+}
 
 export function BottomNav({ profile }: BottomNavProps) {
   const pathname = usePathname();
@@ -34,50 +57,36 @@ export function BottomNav({ profile }: BottomNavProps) {
   const mainHrefs = MAIN_NAV_BY_ROLE[role] || MAIN_NAV_BY_ROLE.santri;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-background/80 backdrop-blur-md border-t border-border px-4 pb-6 pt-2 lg:hidden">
-      <div className="flex justify-around gap-1">
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-background/90 backdrop-blur-md pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
+      aria-label="Navigasi cepat"
+    >
+      <div className="mx-auto flex max-w-lg items-stretch justify-around gap-1 px-2">
         {mainHrefs.map((href) => {
-          const isActive = pathname === href;
+          const meta = NAV_META[href] ?? { label: "Menu", icon: LayoutDashboard };
+          const Icon = meta.icon;
+          const isActive = isRouteActive(pathname, href);
+
           return (
             <button
               key={href}
+              type="button"
               onClick={() => router.push(href)}
               className={cn(
-                "flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-colors",
+                "flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-medium leading-none transition-colors motion-reduce:transition-none active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                 isActive
-                  ? "bg-gradient-to-b from-emerald-500/15 to-teal-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
+                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
               )}
-              aria-label="Navigasi cepat"
+              aria-label={meta.label}
               aria-current={isActive ? "page" : undefined}
             >
-              <span className="text-lg">{ICON_BY_HREF[href]}</span>
-              <span className="text-[10px] font-medium leading-tight">
-                {isActive ? getActiveLabel(href) : ""}
-              </span>
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span className="truncate">{meta.label}</span>
             </button>
           );
         })}
       </div>
     </nav>
   );
-}
-
-function getActiveLabel(href: string): string {
-  const map: Record<string, string> = {
-    "/admin": "Dasbor",
-    "/admin/kelas": "Kelas",
-    "/admin/mapel": "Mapel",
-    "/admin/santri": "Santri",
-    "/admin/analytics": "Analitik",
-    "/ustadz": "Dasbor",
-    "/ustadz/kelas": "Kelas",
-    "/ustadz/gradebook": "Nilai",
-    "/santri": "Dasbor",
-    "/santri/grafik": "Grafik",
-    "/santri/profile": "Profil",
-    "/wali": "Dasbor",
-    "/wali/rapor": "Rapor",
-  };
-  return map[href] || "";
 }

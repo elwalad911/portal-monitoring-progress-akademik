@@ -25,7 +25,7 @@ export function UstadzStatCard({
   decimals = 0,
 }: UstadzStatCardProps) {
   return (
-    <Card className="group relative overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5">
+    <Card className="group relative overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-gradient-to-br from-emerald-500/15 to-teal-500/15 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100"

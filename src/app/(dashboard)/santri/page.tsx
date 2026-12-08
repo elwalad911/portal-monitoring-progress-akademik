@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, Calendar, BookOpen, Award, TrendingUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { sortSemestersDesc } from "@/lib/utils/semester";
+import {
+  AlertCircle,
+  Award,
+  BookOpen,
+  Calendar,
+  GraduationCap,
+  Layers,
+  TrendingUp,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -16,6 +22,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { FormError } from "@/components/shared/form-controls";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface ScoreSummary {
   total_mapel: number;
@@ -31,11 +46,15 @@ interface MataPelajaran {
 }
 
 // Type guard
-function isMataPelajaranArray(item: MataPelajaran | MataPelajaran[]): item is MataPelajaran[] {
+function isMataPelajaranArray(
+  item: MataPelajaran | MataPelajaran[]
+): item is MataPelajaran[] {
   return Array.isArray(item);
 }
 
-function getMataPelajaran(item: MataPelajaran | MataPelajaran[] | null): MataPelajaran | null {
+function getMataPelajaran(
+  item: MataPelajaran | MataPelajaran[] | null
+): MataPelajaran | null {
   if (item === null) return null;
   if (isMataPelajaranArray(item)) {
     return item.length > 0 ? item[0] : null;
@@ -61,6 +80,15 @@ interface RecentScore {
   kkm: number;
 }
 
+const tooltipStyle = {
+  backgroundColor: "hsl(var(--popover))",
+  border: "1px solid hsl(var(--border))",
+  borderRadius: "0.75rem",
+  fontSize: "12px",
+  color: "hsl(var(--popover-foreground))",
+  boxShadow: "0 12px 32px -16px rgba(0,0,0,0.35)",
+} as const;
+
 export default function SantriDashboard() {
   const [summary, setSummary] = useState<ScoreSummary | null>(null);
   const [recentScores, setRecentScores] = useState<RecentScore[]>([]);
@@ -73,6 +101,7 @@ export default function SantriDashboard() {
 
   useEffect(() => {
     loadDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSemester]);
 
   async function loadDashboard() {
@@ -81,7 +110,10 @@ export default function SantriDashboard() {
 
     try {
       // Get current user
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
       if (authError || !user) {
         setError("Anda tidak terautentikasi");
         return;
@@ -105,7 +137,7 @@ export default function SantriDashboard() {
         .eq("profile_id", user.id)
         .single();
       if (santriError) {
-        console.error("Error fetching santri:", santriError);
+        // Data santri boleh kosong; halaman tetap menampilkan ringkasan kosong.
       }
 
       // Get unique semesters
@@ -128,18 +160,19 @@ export default function SantriDashboard() {
       if (santri?.id && selectedSemester) {
         const { data: scoresRaw, error: scoresError } = await supabase
           .from("akademik_scores")
-          .select(`
+          .select(
+            `
             nilai_harian,
             nilai_uts,
             nilai_uas,
             nilai_akhir,
             mata_pelajaran (nama_mapel, kategori, kkm)
-          `)
+          `
+          )
           .eq("santri_id", santri.id)
           .eq("semester", selectedSemester);
 
         if (scoresError) {
-          console.error("Error fetching scores:", scoresError);
           setError("Gagal memuat nilai");
           return;
         }
@@ -155,9 +188,16 @@ export default function SantriDashboard() {
 
         // Calculate summary
         if (scores && scores.length > 0) {
-          const totalNilai = scores.reduce((sum, s) => sum + (s.nilai_akhir || 0), 0);
-          const umumCount = scores.filter(s => getMataPelajaran(s.mata_pelajaran)?.kategori === "UMUM").length;
-          const diniyahCount = scores.filter(s => getMataPelajaran(s.mata_pelajaran)?.kategori === "DINIYAH").length;
+          const totalNilai = scores.reduce(
+            (sum, s) => sum + (s.nilai_akhir || 0),
+            0
+          );
+          const umumCount = scores.filter(
+            (s) => getMataPelajaran(s.mata_pelajaran)?.kategori === "UMUM"
+          ).length;
+          const diniyahCount = scores.filter(
+            (s) => getMataPelajaran(s.mata_pelajaran)?.kategori === "DINIYAH"
+          ).length;
 
           setSummary({
             total_mapel: scores.length,
@@ -166,22 +206,23 @@ export default function SantriDashboard() {
             mapel_diniyah: diniyahCount,
           });
 
-          setRecentScores(scores.map(s => {
-            const mp = getMataPelajaran(s.mata_pelajaran);
-            return ({
-              mapel: mp?.nama_mapel || "-",
-              nilai_harian: s.nilai_harian || 0,
-              nilai_uts: s.nilai_uts || 0,
-              nilai_uas: s.nilai_uas || 0,
-              nilai_akhir: s.nilai_akhir || 0,
-              kategori: mp?.kategori || "UMUM",
-              kkm: Number(mp?.kkm) || 0,
-            });
-          }));
+          setRecentScores(
+            scores.map((s) => {
+              const mp = getMataPelajaran(s.mata_pelajaran);
+              return {
+                mapel: mp?.nama_mapel || "-",
+                nilai_harian: s.nilai_harian || 0,
+                nilai_uts: s.nilai_uts || 0,
+                nilai_uas: s.nilai_uas || 0,
+                nilai_akhir: s.nilai_akhir || 0,
+                kategori: mp?.kategori || "UMUM",
+                kkm: Number(mp?.kkm) || 0,
+              };
+            })
+          );
         }
       }
-    } catch (err) {
-      console.error("Error:", err);
+    } catch {
       setError("Terjadi kesalahan saat memuat data");
     } finally {
       setLoading(false);
@@ -190,119 +231,172 @@ export default function SantriDashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900"></div>
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-64 max-w-full" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-[320px] w-full rounded-2xl" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600 flex items-center gap-3">
-          <AlertCircle className="h-6 w-6" />
-          <div>
-            <h3 className="font-semibold">Error</h3>
-            <p>{error}</p>
-          </div>
-        </div>
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow="Ruang Santri"
+          title="Dasbor Santri"
+          description="Lacak perkembangan akademik Anda."
+          icon={<GraduationCap className="h-5 w-5" />}
+        />
+        <FormError message={error} />
       </div>
     );
   }
 
+  const rataRata = summary?.rata_rata_nilai || 0;
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Dashboard Santri</h1>
-          <p className="text-slate-500">Lacak perkembangan akademik Anda</p>
-        </div>
-        
-        {semesters.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-slate-700">Semester:</label>
-            <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {semesters.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Ruang Santri"
+        title="Dasbor Santri"
+        description="Ringkasan nilai dan perkembangan belajar Anda pada semester terpilih."
+        icon={<GraduationCap className="h-5 w-5" />}
+        meta={
+          <Badge variant="success" className="gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+            Santri aktif
+          </Badge>
+        }
+        actions={
+          semesters.length > 0 ? (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="semester-santri"
+                className="text-sm font-medium text-muted-foreground"
+              >
+                Semester
+              </label>
+              <select
+                id="semester-santri"
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                className="h-11 rounded-xl border border-input bg-background px-3 pr-8 text-sm text-foreground transition-colors hover:border-border focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {semesters.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rata-rata Nilai</CardTitle>
-            <Award className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-slate-900">
-              {summary?.rata_rata_nilai || 0}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Rata-rata Nilai
+            </p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+              <Award className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-3xl font-bold tabular-nums text-foreground">
+            {rataRata}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Dari {summary?.total_mapel || 0} mata pelajaran
+          </p>
+        </Card>
+
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Mata Pelajaran
+            </p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/10 text-teal-700 dark:text-teal-300">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3 flex gap-6">
+            <div>
+              <p className="text-2xl font-bold tabular-nums text-foreground">
+                {summary?.mapel_umum || 0}
+              </p>
+              <p className="text-xs text-muted-foreground">Umum</p>
             </div>
-            <p className="text-xs text-slate-500 mt-1">Dari {summary?.total_mapel || 0} mata pelajaran</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Mata Pelajaran</CardTitle>
-            <BookOpen className="h-4 w-4 text-purple-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4 mt-2">
-              <div>
-                <div className="text-2xl font-bold text-slate-900">{summary?.mapel_umum || 0}</div>
-                <p className="text-xs text-slate-500">Umum</p>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900">{summary?.mapel_diniyah || 0}</div>
-                <p className="text-xs text-slate-500">Diniyah</p>
-              </div>
+            <div>
+              <p className="text-2xl font-bold tabular-nums text-foreground">
+                {summary?.mapel_diniyah || 0}
+              </p>
+              <p className="text-xs text-muted-foreground">Diniyah</p>
             </div>
-          </CardContent>
+          </div>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-slate-900">Aktif</div>
-            <p className="text-xs text-slate-500 mt-1">Santri aktif</p>
-          </CardContent>
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Status
+            </p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-300">
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 text-3xl font-bold text-foreground">Aktif</p>
+          <p className="mt-1 text-xs text-muted-foreground">Santri aktif</p>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Semester</CardTitle>
-            <Calendar className="h-4 w-4 text-orange-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-slate-900">{selectedSemester || "-"}</div>
-            <p className="text-xs text-slate-500 mt-1">Tahun ajaran</p>
-          </CardContent>
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Semester
+            </p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 truncate text-2xl font-bold text-foreground">
+            {selectedSemester || "-"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Tahun ajaran</p>
         </Card>
       </div>
 
       {/* Grafik Nilai */}
       {recentScores.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 p-6 mb-8">
-          <div className="mb-4">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Grafik Nilai per Mata Pelajaran
-            </h2>
-            <p className="text-sm text-slate-500">
-              Semester {selectedSemester} — hijau tuntas, merah di bawah KKM
-            </p>
+        <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">
+                Grafik Nilai per Mata Pelajaran
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Semester {selectedSemester} — hijau tuntas, merah di bawah KKM.
+              </p>
+            </div>
+            <Badge variant="outline" className="gap-1">
+              <Layers className="h-3 w-3" aria-hidden="true" />
+              {recentScores.length} mapel
+            </Badge>
           </div>
-          <div className="h-80 w-full">
+          <div
+            className="h-80 w-full"
+            role="img"
+            aria-label={`Grafik batang nilai akhir ${recentScores.length} mata pelajaran pada semester ${selectedSemester}.`}
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={recentScores.map((score) => ({
@@ -312,24 +406,46 @@ export default function SantriDashboard() {
                 }))}
                 margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#64748b"
+                  strokeOpacity={0.25}
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="nama"
                   interval={0}
                   angle={-20}
                   textAnchor="end"
                   height={78}
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={{ stroke: "hsl(var(--border))" }}
                 />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="kkm" name="KKM" fill="#e2e8f0" radius={[4, 4, 0, 0]} />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                  tickLine={false}
+                  axisLine={false}
+                  width={32}
+                />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
+                />
+                <Bar
+                  dataKey="kkm"
+                  name="KKM"
+                  fill="#94a3b8"
+                  fillOpacity={0.35}
+                  radius={[4, 4, 0, 0]}
+                />
                 <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
                   {recentScores.map((score, index) => (
                     <Cell
                       key={index}
                       fill={
-                        score.nilai_akhir >= score.kkm ? "#059669" : "#dc2626"
+                        score.nilai_akhir >= score.kkm ? "#059669" : "#e11d48"
                       }
                     />
                   ))}
@@ -337,54 +453,109 @@ export default function SantriDashboard() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Recent Scores */}
-      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div className="p-6 border-b border-slate-200">
-          <h2 className="text-xl font-semibold text-slate-900">Nilai Terbaru</h2>
+      <Card className="overflow-hidden border-border/70 bg-card/70 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 p-5">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Nilai Terbaru
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Rincian nilai harian, UTS, dan UAS.
+            </p>
+          </div>
+          <Badge variant="secondary">{selectedSemester || "—"}</Badge>
         </div>
+
         {recentScores.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-50">
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Mata Pelajaran</th>
-                  <th className="px-6 py-4 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Kategori</th>
-                  <th className="px-6 py-4 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">Harian</th>
-                  <th className="px-6 py-4 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">UTS</th>
-                  <th className="px-6 py-4 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">UAS</th>
-                  <th className="px-6 py-4 text-center text-xs font-medium text-slate-500 uppercase tracking-wider">Nilai Akhir</th>
+          <div className="w-full overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-border/70 bg-muted/40">
+                  {[
+                    "Mata Pelajaran",
+                    "Kategori",
+                    "Harian",
+                    "UTS",
+                    "UAS",
+                    "Nilai Akhir",
+                  ].map((label, index) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={cn(
+                        "whitespace-nowrap px-5 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
+                        index >= 2 ? "text-center" : "text-left"
+                      )}
+                    >
+                      {label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
-                {recentScores.map((score, index) => (
-                  <tr key={index} className={index % 2 === 0 ? "bg-white" : "bg-slate-50"}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{score.mapel}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        score.kategori === "UMUM" ? "bg-blue-100 text-blue-800" : "bg-purple-100 text-purple-800"
-                      }`}>
+              <tbody>
+                {recentScores.map((score) => (
+                  <tr
+                    key={score.mapel}
+                    className="border-b border-border/50 transition-colors last:border-0 hover:bg-emerald-500/[0.045]"
+                  >
+                    <td className="whitespace-nowrap px-5 py-3.5 font-medium text-foreground">
+                      {score.mapel}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5">
+                      <Badge
+                        variant={score.kategori === "UMUM" ? "info" : "secondary"}
+                      >
                         {score.kategori}
+                      </Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-center tabular-nums text-muted-foreground">
+                      {score.nilai_harian}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-center tabular-nums text-muted-foreground">
+                      {score.nilai_uts}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-center tabular-nums text-muted-foreground">
+                      {score.nilai_uas}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-3.5 text-center">
+                      <span
+                        className={cn(
+                          "inline-flex min-w-11 justify-center rounded-lg px-2 py-1 text-sm font-bold tabular-nums",
+                          score.nilai_akhir >= score.kkm
+                            ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : "bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                        )}
+                      >
+                        {score.nilai_akhir}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700 text-center">{score.nilai_harian}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700 text-center">{score.nilai_uts}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700 text-center">{score.nilai_uas}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900 text-center">{score.nilai_akhir}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <div className="p-8 text-center">
-            <AlertCircle className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-            <p className="text-slate-500">Belum ada nilai untuk semester ini</p>
-          </div>
+          <EmptyState
+            icon={<AlertCircle className="h-7 w-7" />}
+            title="Belum ada nilai untuk semester ini"
+            description="Nilai akan tampil setelah ustadz menginputnya. Coba pilih semester lain."
+            action={
+              semesters.length > 1 ? (
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedSemester(semesters[0])}
+                >
+                  Semester terbaru
+                </Button>
+              ) : undefined
+            }
+          />
         )}
-      </div>
+      </Card>
     </div>
   );
 }

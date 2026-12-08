@@ -6,22 +6,18 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
+  CommandInput,
   CommandItem,
+  CommandList,
+  CommandSeparator,
 } from "cmdk";
 import {
   Moon,
   Sun,
   LogOut,
-  LayoutDashboard,
-  Building2,
-  BookOpen,
-  UserCheck,
-  BarChart3,
-  Users,
-  FileText,
-  User,
+  Search,
+  type LucideProps,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { NAV_CONFIG, Role } from "@/components/app-shell/nav-config";
 
 interface CommandPaletteProps {
@@ -44,90 +40,141 @@ export function CommandPalette({
   const role = (profile?.role as Role) || "santri";
   const navItems = NAV_CONFIG[role] || NAV_CONFIG.santri;
 
+  React.useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center"
+      className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-[12vh] sm:pt-[16vh]"
       role="dialog"
       aria-modal="true"
       aria-label="Pencarian cepat"
     >
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 animate-overlay-in bg-black/50 backdrop-blur-sm"
         onClick={onClose}
+        aria-hidden="true"
       />
-      <div className="relative w-full max-w-lg mx-4">
-        <Command>
-          <Command.Group heading="Navigasi">
+
+      <div className="relative w-full max-w-lg animate-modal-in overflow-hidden rounded-2xl border border-border/70 bg-popover text-popover-foreground shadow-2xl">
+        <Command
+          loop
+          className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground"
+        >
+          <div className="flex items-center gap-2 border-b border-border/70 px-3">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <CommandInput
+              autoFocus
+              placeholder="Cari halaman atau aksi…"
+              className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+            <kbd className="hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">
+              Esc
+            </kbd>
+          </div>
+
+          <CommandList className="max-h-[min(60vh,420px)] overflow-y-auto p-2">
             <CommandEmpty>
-              <div className="px-4 py-6 text-center">
-                <p className="text-sm font-medium text-foreground">Tidak ditemukan</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Coba kata kunci lain
+              <div className="px-4 py-8 text-center">
+                <p className="text-sm font-medium text-foreground">
+                  Tidak ditemukan
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Coba kata kunci lain.
                 </p>
               </div>
             </CommandEmpty>
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <CommandItem
-                  key={item.href}
-                  onSelect={() => {
-                    router.push(item.href);
-                    onClose();
-                  }}
-                >
-                  <div className="flex items-center gap-3 w-full">
-                    <span className="w-7 h-7 flex items-center justify-center rounded bg-primary/10 text-primary">
-                      {item.icon}
+
+            <CommandGroup heading="Navigasi">
+              {navItems.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <CommandItem
+                    key={item.href}
+                    value={`${item.label} ${item.href}`}
+                    onSelect={() => {
+                      router.push(item.href);
+                      onClose();
+                    }}
+                    className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary [&>svg]:h-4 [&>svg]:w-4">
+                      {React.isValidElement(item.icon)
+                        ? React.cloneElement(
+                            item.icon as React.ReactElement<LucideProps>,
+                            { "aria-hidden": true }
+                          )
+                        : item.icon}
                     </span>
-                    <div className="flex flex-col w-full">
-                      <span className="font-medium">{item.label}</span>
-                      <span className="text-xs text-muted-foreground">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">
+                        {item.label}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
                         {item.href}
                       </span>
-                    </div>
+                    </span>
                     {isActive && (
-                      <span className="ml-auto text-xs text-muted-foreground">
+                      <span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">
                         Aktif
                       </span>
                     )}
-                  </div>
-                </CommandItem>
-              );
-            })}
-          </Command.Group>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
 
-          <Command.Group heading="Tema & Sesi">
-            <CommandItem
-              onSelect={() => {
-                onThemeChange("light");
-                onClose();
-              }}
-            >
-              <Sun className="mr-2 h-4 w-4" />
-              Mode terang
-            </CommandItem>
-            <CommandItem
-              onSelect={() => {
-                onThemeChange("dark");
-                onClose();
-              }}
-            >
-              <Moon className="mr-2 h-4 w-4" />
-              Mode gelap
-            </CommandItem>
-            <CommandItem
-              onSelect={() => {
-                onLogout();
-                onClose();
-              }}
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Keluar
-            </CommandItem>
-          </Command.Group>
+            <CommandSeparator className="my-1 h-px bg-border/70" />
+
+            <CommandGroup heading="Tema & Sesi">
+              <CommandItem
+                value="mode terang light"
+                onSelect={() => {
+                  onThemeChange("light");
+                  onClose();
+                }}
+                className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
+              >
+                <Sun className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                Mode terang
+              </CommandItem>
+              <CommandItem
+                value="mode gelap dark"
+                onSelect={() => {
+                  onThemeChange("dark");
+                  onClose();
+                }}
+                className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground aria-selected:bg-accent aria-selected:text-accent-foreground"
+              >
+                <Moon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                Mode gelap
+              </CommandItem>
+              <CommandItem
+                value="keluar logout"
+                onSelect={() => {
+                  onLogout();
+                  onClose();
+                }}
+                className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-destructive aria-selected:bg-destructive/10"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Keluar
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
         </Command>
       </div>
     </div>

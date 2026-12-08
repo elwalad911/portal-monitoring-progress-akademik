@@ -2,12 +2,17 @@
 
 import * as React from "react";
 
+/**
+ * Progress bar tipis saat halaman pertama kali dimuat.
+ * Animasi hanya memakai transform (GPU-friendly) dan otomatis
+ * dinonaktifkan oleh prefers-reduced-motion.
+ */
 export function ProgressBar() {
   const [visible, setVisible] = React.useState(false);
 
   React.useEffect(() => {
     setVisible(true);
-    const timer = setTimeout(() => setVisible(false), 600);
+    const timer = setTimeout(() => setVisible(false), 700);
     return () => clearTimeout(timer);
   }, []);
 
@@ -16,12 +21,10 @@ export function ProgressBar() {
   return (
     <div
       id="akademik-progress-bar"
-      className="fixed top-0 left-0 right-0 h-1 z-[60] overflow-hidden animate-in fade-in slide-in-from-top-2"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden"
+      aria-hidden="true"
     >
-      <div
-        className="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 shadow-[0_0_10px_rgba(16,185,129,0.6)] transition-all duration-500"
-        style={{ width: "100%" }}
-      />
+      <div className="h-full w-full origin-left animate-progress-in bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
     </div>
   );
 }

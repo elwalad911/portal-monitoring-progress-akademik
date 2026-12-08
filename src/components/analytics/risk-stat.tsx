@@ -70,7 +70,7 @@ export function RiskStatCard({
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg",
+        "group relative overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         style.card
       )}
     >

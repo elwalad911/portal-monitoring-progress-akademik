@@ -1,16 +1,13 @@
 "use client";
 
-import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { Bell, Search, Calendar, type LucideProps } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bell, Calendar, ChevronRight, Menu, Search } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
-import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { BREADCRUMB_LABELS, Role } from "@/components/app-shell/nav-config";
+import { BREADCRUMB_LABELS } from "@/components/app-shell/nav-config";
 
 interface TopbarProps {
   activeSemester: string;
@@ -21,7 +18,9 @@ interface TopbarProps {
   onCommandOpen: () => void;
 }
 
-const breadcrumbParts = (pathname: string): Array<{ label: string; href?: string }> => {
+const breadcrumbParts = (
+  pathname: string
+): Array<{ label: string; href?: string }> => {
   const segments = pathname.split("/").filter(Boolean);
   const parts: Array<{ label: string; href?: string }> = [];
   let acc = "";
@@ -43,116 +42,101 @@ export function Topbar({
   onCommandOpen,
 }: TopbarProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const crumbs = breadcrumbParts(pathname);
-  const role = (profile?.role as Role) || "santri";
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/70 backdrop-blur-md supports-[backdrop-filter]:bg-background/60 transition-all duration-300">
-      <div className="flex h-14 items-center justify-between px-4 lg:px-6 gap-3">
+    <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/65">
+      <div className="flex h-14 items-center justify-between gap-3 px-4 lg:px-6">
         {/* Kiri: toggle sidebar (mobile) + breadcrumb */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
           <button
+            type="button"
             onClick={onMenuOpen}
-            className="lg:hidden flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:hidden"
             aria-label="Buka menu navigasi"
           >
-            <span className="sr-only">Buka menu navigasi</span>
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="4" y1="18" x2="20" y2="18" />
-            </svg>
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
-          <div className="hidden lg:flex items-center gap-1">
+
+          <nav aria-label="Breadcrumb" className="hidden min-w-0 lg:block">
             <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
               {crumbs.map((crumb, i) => (
-                <li key={crumb.label} className="flex items-center gap-1">
+                <li key={`${crumb.label}-${i}`} className="flex items-center gap-1">
                   {i > 0 && (
-                    <span className="text-slate-400">›</span>
+                    <ChevronRight
+                      className="h-3 w-3 shrink-0 text-muted-foreground/60"
+                      aria-hidden="true"
+                    />
                   )}
                   {crumb.href ? (
-                    <a
+                    <Link
                       href={crumb.href}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        router.push(crumb.href as string);
-                      }}
-                      className="hover:text-foreground transition-colors"
+                      className="rounded px-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {crumb.label}
-                    </a>
+                    </Link>
                   ) : (
-                    <span className="text-foreground font-medium">{crumb.label}</span>
+                    <span className="font-medium text-foreground" aria-current="page">
+                      {crumb.label}
+                    </span>
                   )}
                 </li>
               ))}
             </ol>
-          </div>
+          </nav>
         </div>
 
         {/* Tengah: command palette */}
-        <div className="hidden lg:flex-1 lg:max-w-md lg:px-4">
+        <div className="hidden lg:flex lg:max-w-md lg:flex-1 lg:px-4">
           <Button
             variant="outline"
             size="sm"
             onClick={onCommandOpen}
-            className="w-full px-3 text-left gap-2"
+            className="w-full justify-start gap-2 text-left font-normal text-muted-foreground"
             aria-label="Buka pencarian cepat"
           >
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <span>Cari halaman atau aksi…</span>
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">Cari halaman atau aksi…</span>
           </Button>
         </div>
 
         {/* Kanan: notifikasi, tema, semester, profil */}
-        <div className="flex items-center gap-2">
-          {/* Notifikasi */}
-          <div className="relative">
-            <button
-              onClick={onNotificationOpen}
-              className="relative p-2 text-foreground hover:bg-accent rounded-lg transition-colors"
-              aria-label="Notifikasi"
-            >
-              <Bell className="h-5 w-5" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-destructive border border-background border-2" />
-            </button>
-          </div>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onNotificationOpen}
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="Lihat notifikasi"
+          >
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-destructive ring-2 ring-background"
+            />
+          </button>
 
-          {/* Theme */}
           <ThemeToggle className="hidden sm:block" />
 
-          {/* Semester chip */}
-          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-accent/50 border border-border/60 text-xs font-medium text-muted-foreground">
-            <Calendar className="h-3 w-3" />
-            <span>{activeSemester}</span>
+          <div className="hidden items-center gap-2 rounded-xl border border-border/60 bg-accent/40 px-2.5 py-1.5 text-xs font-medium text-muted-foreground xl:flex">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="whitespace-nowrap">{activeSemester}</span>
           </div>
 
-          {/* Profil menu */}
-          <div className="relative">
-            <button
-              onClick={onProfileMenuOpen}
-              className="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-accent transition-colors"
-              aria-label="Menu profil"
-            >
-              <span className="hidden sm:block text-xs text-muted-foreground">
-                {profile?.full_name || "Pengguna"}
-              </span>
-              <Avatar
-                fallback={(profile?.full_name || "U").charAt(0).toUpperCase()}
-                className="h-8 w-8"
-                aria-label={`Avatar ${profile?.full_name}`}
-              />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onProfileMenuOpen}
+            className="flex h-11 items-center gap-2 rounded-xl px-1.5 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-2"
+            aria-label="Buka menu profil"
+          >
+            <span className="hidden max-w-[9rem] truncate text-xs font-medium text-muted-foreground sm:block">
+              {profile?.full_name || "Pengguna"}
+            </span>
+            <Avatar
+              fallback={(profile?.full_name || "U").charAt(0).toUpperCase()}
+              className="h-8 w-8 border border-emerald-500/20 bg-gradient-to-br from-emerald-500/15 to-teal-500/15 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
     </header>

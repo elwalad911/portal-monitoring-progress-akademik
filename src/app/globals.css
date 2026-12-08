@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================================================
+   Design tokens — Portal Monitoring Progres Akademik
+   Palet: emerald + teal. Semua warna memakai HSL agar mudah diatur tema.
+   ========================================================================== */
 @layer base {
   :root {
     /* Background & foreground */
@@ -13,40 +17,40 @@
     --popover-foreground: 140 25% 12%;
 
     /* Brand: emerald + teal */
-    --primary: 155 84% 46%;         /* emerald-500 */
+    --primary: 158 84% 28%;         /* emerald-700: kontras >= 4.5:1 dgn teks putih */
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 155 84% 40%;
+    --primary-hover: 158 84% 22%;
 
     --secondary: 140 20% 90%;
     --secondary-foreground: 140 25% 12%;
 
     --muted: 140 18% 88%;
-    --muted-foreground: 140 15% 45%;
+    --muted-foreground: 140 15% 38%; /* kontras >= 4.5:1 di atas background */
 
-    --accent: 180 70% 52%;          /* teal-500 */
-    --accent-foreground: 0 0% 100%;
+    --accent: 180 70% 52%;          /* teal-500 sebagai permukaan hover */
+    --accent-foreground: 180 80% 12%;
 
-    --destructive: 0 72% 55%;       /* rose-500 */
+    --destructive: 0 72% 45%;       /* rose-600 */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 162 78% 41%;         /* emerald-500 */
+    --success: 162 78% 30%;         /* emerald-600 */
     --success-foreground: 0 0% 100%;
-    --warning: 38 93% 51%;          /* amber-500 */
+    --warning: 32 90% 38%;          /* amber-700 */
     --warning-foreground: 0 0% 100%;
-    --danger: 347 88% 62%;          /* rose-500 */
+    --danger: 347 80% 45%;          /* rose-600 */
     --danger-foreground: 0 0% 100%;
-    --info: 194 95% 50%;            /* sky-500 */
+    --info: 199 89% 36%;            /* sky-700 */
     --info-foreground: 0 0% 100%;
 
-    --border: 155 40% 88%;          /* rgba(16,185,129,0.12) approx */
-    --input: 155 40% 88%;
-    --ring: 155 84% 46%;
+    --border: 155 30% 86%;
+    --input: 155 30% 84%;
+    --ring: 155 84% 40%;
 
-    --radius: 0.75rem;              /* 12px tombol, kartu 20-24px via kelas */
+    --radius: 0.75rem;              /* 12px tombol, kartu 16-24px via kelas */
   }
 
   .dark {
-    --background: 140 25% 8%;       /* #06100e / #0a1613 */
+    --background: 140 25% 8%;       /* #0a1613 */
     --foreground: 140 20% 92%;
     --card: 140 25% 10%;
     --card-foreground: 140 20% 92%;
@@ -55,31 +59,31 @@
 
     --primary: 155 84% 52%;
     --primary-foreground: 140 25% 8%;
-    --primary-hover: 155 84% 46%;
+    --primary-hover: 155 84% 58%;
 
     --secondary: 140 25% 14%;
     --secondary-foreground: 140 20% 92%;
 
     --muted: 140 25% 14%;
-    --muted-foreground: 140 12% 56%;
+    --muted-foreground: 140 12% 62%; /* kontras >= 4.5:1 di atas card gelap */
 
     --accent: 180 70% 56%;
     --accent-foreground: 140 25% 8%;
 
-    --destructive: 0 72% 50%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 162 78% 30%;         /* emerald-600 dark */
+    --success: 162 70% 45%;
     --success-foreground: 140 25% 8%;
-    --warning: 38 93% 43%;          /* amber-600 dark */
+    --warning: 38 93% 55%;
     --warning-foreground: 140 25% 8%;
-    --danger: 347 88% 50%;          /* rose-600 dark */
+    --danger: 347 88% 62%;
     --danger-foreground: 0 0% 100%;
-    --info: 194 95% 40%;            /* sky-600 dark */
+    --info: 194 95% 58%;
     --info-foreground: 140 25% 8%;
 
-    --border: 140 20% 16%;          /* rgba(255,255,255,0.08) */
-    --input: 140 20% 16%;
+    --border: 140 20% 20%;
+    --input: 140 20% 22%;
     --ring: 155 84% 52%;
   }
 }
@@ -88,49 +92,57 @@
   * {
     @apply border-border;
   }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 0, "clig" 0, "liga" 0;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.25);
+    color: hsl(var(--foreground));
+  }
+
+  /* Scrollbar halus; tetap terlihat agar mudah dioperasikan. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.35) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground) / 0.35);
+    border-radius: 9999px;
   }
 }
 
-/* ---------- Utility kelas design system ---------- */
+/* ==========================================================================
+   Utility design system
+   ========================================================================== */
 @layer components {
-  .glass {
-    @apply bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-sm;
-  }
-  .glass-strong {
-    @apply bg-white/80 dark:bg-white/10 backdrop-blur-[12px] border border-white/60 dark:border-white/20 shadow-md;
-  }
   .gradient-text {
-    background: linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #06b6d4 100%);
+    background-image: linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #06b6d4 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
-  .gradient-border {
-    position: relative;
-    border-radius: inherit;
-  }
-  .gradient-border::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    background: linear-gradient(135deg, #10b981 0%, #14b8a6 50%, #06b6d4 100%);
-    border-radius: inherit;
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: destination-out;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
+
   .mesh-bg {
     position: fixed;
     inset: 0;
     z-index: 0;
     overflow: hidden;
   }
+
   .mesh-blob {
     position: absolute;
     filter: blur(80px);
@@ -138,6 +150,7 @@
     border-radius: 50%;
     animation: mesh-move 20s ease-in-out infinite alternate;
   }
+
   .noise {
     position: fixed;
     inset: 0;
@@ -147,37 +160,44 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   }
 
-  @keyframes mesh-move {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(30px, -40px) scale(1.1); }
+  /* Skeleton shimmer: memakai warna foreground agar kontras di tema terang
+     maupun gelap (sebelumnya hanya putih sehingga tak terlihat di light mode). */
+  .animate-shimmer {
+    position: relative;
+    overflow: hidden;
   }
 
-  @keyframes shimmer {
-    100% { transform: translateX(100%); }
-  }
-  .animate-shimmer {
-    overflow: hidden;
-    position: relative;
-  }
   .animate-shimmer::after {
     content: "";
     position: absolute;
-    inset: -50% -20% -50% -20%;
-    transform: rotate(12deg) translatex(-40%);
+    inset: 0;
+    transform: translateX(-100%);
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.06) 40%,
-      rgba(255, 255, 255, 0.1) 50%,
-      rgba(255, 255, 255, 0.06) 60%,
+      hsl(var(--foreground) / 0.08) 50%,
       transparent 100%
     );
-    animation: shimmer 3s infinite;
+    animation: shimmer 1.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* Kartu interaktif: sedikit terangkat + glow halus saat hover. */
+  .hover-lift {
+    transition: transform 200ms ease, box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -24px hsl(var(--primary) / 0.45);
   }
 }
 
-/* ---------- Field dengan floating label (halaman login) ---------- */
-/* Ditulis di luar @layer agar menang atas utility Tailwind bawaan Input. */
+/* ==========================================================================
+   Field dengan floating label (halaman login)
+   Ditulis di luar @layer agar menang atas utility Tailwind bawaan Input.
+   ========================================================================== */
 .field-float {
   position: relative;
 }
@@ -251,7 +271,18 @@
   color: #34d399;
 }
 
-/* ---------- Animasi kustom ---------- */
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes mesh-move {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(30px, -40px) scale(1.1); }
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
 @keyframes shake {
   0%,
   100% {
@@ -289,7 +320,6 @@
   animation: float 7s ease-in-out infinite;
 }
 
-/* ---------- Overlay, modal, dan tabel ---------- */
 @keyframes overlay-in {
   from {
     opacity: 0;
@@ -310,6 +340,26 @@
   }
 }
 
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes progress-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 .animate-overlay-in {
   animation: overlay-in 0.18s ease-out;
 }
@@ -318,23 +368,37 @@
   animation: modal-in 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* prefers-reduced-motion: matikan animasi berat */
+.animate-tooltip-in {
+  animation: tooltip-in 0.14s ease-out;
+}
+
+.animate-progress-in {
+  animation: progress-in 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ==========================================================================
+   prefers-reduced-motion: hormati preferensi pengguna secara menyeluruh.
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  .mesh-blob {
-    animation: none;
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  .animate-shimmer::after {
-    animation: none;
-    display: none;
+
+  .hover-lift:hover {
+    transform: none;
   }
-  .animate-shake,
-  .animate-float {
-    animation: none;
-  }
-  .animate-overlay-in,
-  .animate-modal-in {
-    animation: none;
-  }
+
   .field-float > label,
   .field-float-icon {
     transition: none;

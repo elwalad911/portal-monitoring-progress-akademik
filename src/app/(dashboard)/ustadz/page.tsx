@@ -242,7 +242,7 @@ export default async function UstadzDashboardPage() {
               return (
                 <Card
                   key={pengampuRow.id}
-                  className="group relative flex flex-col overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5"
+                  className="group relative flex flex-col overflow-hidden border-border/70 bg-card/70 p-5 shadow-sm backdrop-blur transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-lg hover:shadow-emerald-500/5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                 >
                   <div
                     aria-hidden="true"

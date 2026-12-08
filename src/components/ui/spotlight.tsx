@@ -9,27 +9,23 @@ interface SpotlightProps {
 }
 
 /**
- * Spotlight/hover-glow card: efek cahaya halus yang mengikuti kursor di dalam kartu.
- * Pakai CSS custom property --mouse-x / --mouse-y.
+ * Spotlight/hover-glow card: cahaya halus yang mengikuti kursor.
+ * Posisi kursor ditulis ke CSS custom property --mouse-x / --mouse-y
+ * lewat ref (tanpa re-render). Nonaktif saat prefers-reduced-motion.
  */
-export function Spotlight({
-  children,
-  className,
-}: SpotlightProps) {
-  const [pos, setPos] = React.useState({ x: 0, y: 0 });
+export function Spotlight({ children, className }: SpotlightProps) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
-  };
-
-  const style: Record<string, string> = {
-    "--mouse-x": `${pos.x}px`,
-    "--mouse-y": `${pos.y}px`,
-  };
+  const handleMouseMove = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--mouse-x", `${event.clientX - rect.left}px`);
+      el.style.setProperty("--mouse-y", `${event.clientY - rect.top}px`);
+    },
+    []
+  );
 
   const child = children as React.ReactElement & {
     props: Record<string, unknown> & { className?: string };
@@ -38,15 +34,17 @@ export function Spotlight({
 
   return (
     <div
+      ref={containerRef}
       onMouseMove={handleMouseMove}
-      className={cn("relative overflow-hidden rounded-2xl group", className)}
-      style={style}
+      className={cn("group/spotlight relative overflow-hidden rounded-2xl", className)}
     >
       <span
-        className={cn(
-          "absolute -top-1/2 -left-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-emerald-500/20 via-teal-500/20 to-transparent rounded-full blur-3xl transition-opacity duration-300 group-hover:opacity-100 opacity-0 pointer-events-none",
-          "top-[calc(50%-300px)] left-[calc(50%-300px)]"
-        )}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover/spotlight:opacity-100 motion-reduce:transition-none"
+        style={{
+          background:
+            "radial-gradient(480px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), hsl(var(--primary) / 0.12), transparent 65%)",
+        }}
       />
       <div className="relative z-10">
         {React.cloneElement(child, {

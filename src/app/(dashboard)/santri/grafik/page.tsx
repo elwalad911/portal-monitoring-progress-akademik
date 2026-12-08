@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertCircle, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertCircle, BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -17,6 +16,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { FormError } from "@/components/shared/form-controls";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface RawScore {
   semester: string;
@@ -51,6 +58,15 @@ function semesterOrder(semester: string): number {
   const term = match[1].toLowerCase() === "ganjil" ? 1 : 2;
   return year * 10 + term;
 }
+
+const tooltipStyle = {
+  backgroundColor: "hsl(var(--popover))",
+  border: "1px solid hsl(var(--border))",
+  borderRadius: "0.75rem",
+  fontSize: "12px",
+  color: "hsl(var(--popover-foreground))",
+  boxShadow: "0 12px 32px -16px rgba(0,0,0,0.35)",
+} as const;
 
 export default function SantriGrafikPage() {
   const [semesterPoints, setSemesterPoints] = useState<SemesterPoint[]>([]);
@@ -89,11 +105,13 @@ export default function SantriGrafikPage() {
 
       const { data, error: scoresError } = await supabase
         .from("akademik_scores")
-        .select(`
+        .select(
+          `
           semester,
           nilai_akhir,
           mapel:mata_pelajaran (nama_mapel, kkm)
-        `)
+        `
+        )
         .eq("santri_id", santri.id);
 
       if (scoresError) {
@@ -162,10 +180,12 @@ export default function SantriGrafikPage() {
 
       const { data } = await supabase
         .from("akademik_scores")
-        .select(`
+        .select(
+          `
           nilai_akhir,
           mapel:mata_pelajaran (nama_mapel, kkm)
-        `)
+        `
+        )
         .eq("santri_id", santri.id)
         .eq("semester", selectedSemester);
 
@@ -193,29 +213,52 @@ export default function SantriGrafikPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-slate-900" />
+      <div className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-8 w-64 max-w-full" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-[320px] w-full rounded-2xl" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600 flex items-center gap-3">
-        <AlertCircle className="h-5 w-5" />
-        <p className="text-sm">{error}</p>
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow="Ruang Santri"
+          title="Grafik Perkembangan"
+          description="Pantau tren nilai dan capaian Anda dari semester ke semester."
+          icon={<BarChart3 className="h-5 w-5" />}
+        />
+        <FormError message={error} />
       </div>
     );
   }
 
   if (semesterPoints.length === 0) {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-        <AlertCircle className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-        <p className="text-slate-600 font-medium">Belum ada data nilai</p>
-        <p className="text-sm text-slate-500 mt-1">
-          Grafik akan muncul setelah ustadz menginput nilai.
-        </p>
+      <div className="space-y-4">
+        <PageHeader
+          eyebrow="Ruang Santri"
+          title="Grafik Perkembangan"
+          description="Pantau tren nilai dan capaian Anda dari semester ke semester."
+          icon={<BarChart3 className="h-5 w-5" />}
+        />
+        <Card className="border-border/70 bg-card/70 p-4 backdrop-blur">
+          <EmptyState
+            icon={<AlertCircle className="h-7 w-7" />}
+            title="Belum ada data nilai"
+            description="Grafik akan muncul setelah ustadz menginput nilai untuk semester ini."
+          />
+        </Card>
       </div>
     );
   }
@@ -223,171 +266,228 @@ export default function SantriGrafikPage() {
   const latest = semesterPoints[semesterPoints.length - 1];
   const previous = semesterPoints[semesterPoints.length - 2];
   const selisih = previous ? latest.rata_rata - previous.rata_rata : 0;
+  const best = semesterPoints.reduce((currentBest, point) =>
+    point.rata_rata > currentBest.rata_rata ? point : currentBest
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Grafik Perkembangan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Lihat tren rata-rata nilai dan perbandingan dengan KKM.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <label className="text-sm font-medium text-slate-700">Semester:</label>
-          <select
-            value={selectedSemester}
-            onChange={(e) => setSelectedSemester(e.target.value)}
-            className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {semesterPoints.map((point) => (
-              <option key={point.semester} value={point.semester}>
-                {point.semester}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
-              Rata-rata Semester Ini
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-slate-900">
-              {latest.rata_rata}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              dari {latest.total_mapel} mata pelajaran
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
-              Perubahan vs Semester Lalu
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              className={`text-3xl font-bold flex items-center gap-2 ${
-                selisih >= 0 ? "text-emerald-600" : "text-red-600"
-              }`}
+      <PageHeader
+        eyebrow="Ruang Santri"
+        title="Grafik Perkembangan"
+        description="Lihat tren rata-rata nilai dan perbandingan capaian dengan KKM."
+        icon={<BarChart3 className="h-5 w-5" />}
+        actions={
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="semester-grafik"
+              className="text-sm font-medium text-muted-foreground"
             >
-              {selisih >= 0 ? (
-                <TrendingUp className="h-6 w-6" />
-              ) : (
-                <TrendingDown className="h-6 w-6" />
-              )}
-              {selisih > 0 ? "+" : ""}
-              {previous ? selisih.toFixed(2) : "-"}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {previous
-                ? `dibanding ${previous.semester}`
-                : "belum ada pembanding"}
-            </p>
-          </CardContent>
+              Semester
+            </label>
+            <select
+              id="semester-grafik"
+              value={selectedSemester}
+              onChange={(e) => setSelectedSemester(e.target.value)}
+              className="h-11 rounded-xl border border-input bg-background px-3 pr-8 text-sm text-foreground transition-colors hover:border-border focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              {semesterPoints.map((point) => (
+                <option key={point.semester} value={point.semester}>
+                  {point.semester}
+                </option>
+              ))}
+            </select>
+          </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Rata-rata Semester Ini
+          </p>
+          <p className="mt-3 text-3xl font-bold tabular-nums text-foreground">
+            {latest.rata_rata}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            dari {latest.total_mapel} mata pelajaran
+          </p>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">
-              Semester Terbaik
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-slate-900">
-              {Math.max(...semesterPoints.map((point) => point.rata_rata))}
-            </div>
-            <p className="text-xs text-slate-500 mt-1">
-              {
-                semesterPoints.reduce((best, point) =>
-                  point.rata_rata > best.rata_rata ? point : best
-                ).semester
-              }
-            </p>
-          </CardContent>
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Perubahan vs Semester Lalu
+          </p>
+          <p
+            className={cn(
+              "mt-3 flex items-center gap-2 text-3xl font-bold tabular-nums",
+              selisih >= 0
+                ? "text-emerald-700 dark:text-emerald-300"
+                : "text-rose-700 dark:text-rose-300"
+            )}
+          >
+            {selisih >= 0 ? (
+              <TrendingUp className="h-6 w-6" aria-hidden="true" />
+            ) : (
+              <TrendingDown className="h-6 w-6" aria-hidden="true" />
+            )}
+            {previous ? `${selisih > 0 ? "+" : ""}${selisih.toFixed(2)}` : "-"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {previous
+              ? `dibanding ${previous.semester}`
+              : "belum ada pembanding"}
+          </p>
+        </Card>
+
+        <Card className="hover-lift border-border/70 bg-card/70 p-5 backdrop-blur">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Semester Terbaik
+          </p>
+          <p className="mt-3 text-3xl font-bold tabular-nums text-foreground">
+            {best.rata_rata}
+          </p>
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {best.semester}
+          </p>
         </Card>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Tren Rata-rata per Semester
-        </h2>
-        <p className="text-sm text-slate-500 mb-4">
-          Garis putus-putus menandakan target kelulusan (75).
-        </p>
-        <div className="h-72 w-full">
+      <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">
+              Tren Rata-rata per Semester
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Garis putus-putus menandakan target kelulusan (75).
+            </p>
+          </div>
+          <Badge variant="warning">Target 75</Badge>
+        </div>
+        <div
+          className="h-72 w-full"
+          role="img"
+          aria-label={`Grafik garis tren rata-rata nilai dari ${semesterPoints.length} semester.`}
+        >
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={semesterPoints} margin={{ top: 8, right: 24, left: 0, bottom: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="semester" tick={{ fontSize: 11 }} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-              <Tooltip />
+            <LineChart
+              data={semesterPoints}
+              margin={{ top: 8, right: 24, left: 0, bottom: 8 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#64748b"
+                strokeOpacity={0.25}
+                vertical={false}
+              />
+              <XAxis
+                dataKey="semester"
+                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                tickLine={false}
+                axisLine={{ stroke: "hsl(var(--border))" }}
+              />
+              <YAxis
+                domain={[0, 100]}
+                width={32}
+                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                cursor={{ stroke: "hsl(var(--border))" }}
+              />
               <ReferenceLine
                 y={75}
                 stroke="#f59e0b"
                 strokeDasharray="4 4"
-                label={{ value: "Target 75", position: "right", fontSize: 11 }}
+                label={{
+                  value: "Target 75",
+                  position: "right",
+                  fontSize: 11,
+                  fill: "hsl(var(--muted-foreground))",
+                }}
               />
               <Line
                 type="monotone"
                 dataKey="rata_rata"
                 name="Rata-rata"
-                stroke="#2563eb"
+                stroke="#059669"
                 strokeWidth={3}
-                dot={{ r: 4 }}
+                dot={{ r: 4, fill: "#059669", strokeWidth: 0 }}
+                activeDot={{ r: 6 }}
               />
             </LineChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </Card>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-6">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Nilai vs KKM — {selectedSemester}
-        </h2>
-        <p className="text-sm text-slate-500 mb-4">
-          Hijau tuntas, merah di bawah KKM.
-        </p>
-        <div className="h-80 w-full">
+      <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold text-foreground">
+            Nilai vs KKM — {selectedSemester}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Hijau tuntas, merah di bawah KKM.
+          </p>
+        </div>
+        <div
+          className="h-80 w-full"
+          role="img"
+          aria-label={`Grafik batang perbandingan nilai akhir dan KKM untuk ${mapelPoints.length} mata pelajaran.`}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={mapelPoints}
               margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#64748b"
+                strokeOpacity={0.25}
+                vertical={false}
+              />
               <XAxis
                 dataKey="nama"
                 interval={0}
                 angle={-20}
                 textAnchor="end"
                 height={78}
-                tick={{ fontSize: 11 }}
+                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                tickLine={false}
+                axisLine={{ stroke: "hsl(var(--border))" }}
               />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="kkm" name="KKM" fill="#e2e8f0" radius={[4, 4, 0, 0]} />
+              <YAxis
+                domain={[0, 100]}
+                width={32}
+                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                tickLine={false}
+                axisLine={false}
+              />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
+              />
+              <Bar
+                dataKey="kkm"
+                name="KKM"
+                fill="#94a3b8"
+                fillOpacity={0.35}
+                radius={[4, 4, 0, 0]}
+              />
               <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
                 {mapelPoints.map((point, index) => (
                   <Cell
                     key={index}
-                    fill={point.nilai >= point.kkm ? "#059669" : "#dc2626"}
+                    fill={point.nilai >= point.kkm ? "#059669" : "#e11d48"}
                   />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

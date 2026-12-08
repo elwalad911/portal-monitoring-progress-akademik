@@ -354,12 +354,12 @@ export function DataTable<T>({
                             column.hideBelow === "xl" && "hidden xl:table-cell"
                           )}
                         >
-                          <div className="h-3.5 w-full max-w-[9rem] animate-pulse rounded-md bg-muted" />
+                          <div className="h-3.5 w-full max-w-[9rem] animate-shimmer rounded-md bg-muted" />
                         </td>
                       ))}
                       {hasActions && (
                         <td className="px-4 py-4">
-                          <div className="ml-auto h-8 w-8 animate-pulse rounded-lg bg-muted" />
+                          <div className="ml-auto h-8 w-8 animate-shimmer rounded-lg bg-muted" />
                         </td>
                       )}
                     </tr>
@@ -439,13 +439,13 @@ export function DataTable<T>({
               key={`mobile-skeleton-${index}`}
               className="rounded-2xl border border-border/70 bg-card/60 p-4"
             >
-              <div className="h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="mt-3 h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-24 animate-shimmer rounded bg-muted" />
+              <div className="mt-3 h-4 w-40 animate-shimmer rounded bg-muted" />
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="h-3 w-full animate-pulse rounded bg-muted" />
-                <div className="h-3 w-full animate-pulse rounded bg-muted" />
-                <div className="h-3 w-full animate-pulse rounded bg-muted" />
-                <div className="h-3 w-full animate-pulse rounded bg-muted" />
+                <div className="h-3 w-full animate-shimmer rounded bg-muted" />
+                <div className="h-3 w-full animate-shimmer rounded bg-muted" />
+                <div className="h-3 w-full animate-shimmer rounded bg-muted" />
+                <div className="h-3 w-full animate-shimmer rounded bg-muted" />
               </div>
             </div>
           ))}

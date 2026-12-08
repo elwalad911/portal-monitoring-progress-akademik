@@ -21,18 +21,24 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center py-12 text-center",
+        "flex flex-col items-center justify-center px-4 py-12 text-center",
         className
       )}
     >
-      {icon && <div className="text-4xl mb-4 opacity-60">{icon}</div>}
-      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+      {icon && (
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+          {icon}
+        </div>
+      )}
+      <h2 className="text-base font-semibold text-foreground sm:text-lg">
+        {title}
+      </h2>
       {description && (
-        <p className="text-muted-foreground mt-2 max-w-md mx-auto">
+        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
           {description}
         </p>
       )}
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

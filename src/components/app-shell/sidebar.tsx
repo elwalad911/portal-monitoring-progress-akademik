@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
 
   const role = (profile?.role as Role) || "santri";
   const navItems = NAV_CONFIG[role] || NAV_CONFIG.santri;
@@ -102,15 +103,14 @@ export function Sidebar({
                 return (
                   <li key={item.href}>
                     <motion.button
-                      whileHover={{ x: isCollapsed ? 0 : 4 }}
+                      whileHover={reduceMotion || isCollapsed ? undefined : { x: 4 }}
                       transition={navTransition}
                       onClick={() => router.push(item.href)}
-                      role="menuitem"
                       aria-current={isActive ? "page" : undefined}
                       aria-label={item.label}
                       title={isCollapsed ? item.label : undefined}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                        "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
                         isCollapsed && "justify-center px-2",
                         isActive
                           ? "border border-emerald-500/20 bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-700 shadow-sm shadow-emerald-500/10 dark:text-emerald-300"
@@ -144,7 +144,7 @@ export function Sidebar({
           type="button"
           onClick={() => setCollapsed(!isCollapsed)}
           className={cn(
-            "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             isCollapsed && "justify-center px-2"
           )}
           aria-label={isCollapsed ? "Buka sidebar" : "Tutup sidebar"}
@@ -197,13 +197,11 @@ export function Sidebar({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9"
+                    className="h-11 w-11"
                     onClick={onLogout}
                     aria-label="Keluar dari sesi"
                   >
-                    <span className="h-4 w-4 text-base" aria-hidden="true">
-                      ⏻
-                    </span>
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>Keluar</TooltipContent>

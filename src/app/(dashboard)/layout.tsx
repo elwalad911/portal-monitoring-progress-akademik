@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "next-themes";
 import { PageTransition } from "@/components/ui/page-transition";
@@ -11,9 +12,16 @@ import { Sidebar } from "@/components/app-shell/sidebar";
 import { Topbar } from "@/components/app-shell/topbar";
 import { MobileDrawer } from "@/components/app-shell/mobile-drawer";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
-import { CommandPalette } from "@/components/app-shell/command-palette";
 import { notify } from "@/components/ui/toaster";
-import { Plus } from "lucide-react";
+
+// Dimuat saat dibutuhkan agar bundle awal tetap ringan.
+const CommandPalette = dynamic(
+  () =>
+    import("@/components/app-shell/command-palette").then(
+      (mod) => mod.CommandPalette
+    ),
+  { ssr: false }
+);
 
 interface Profile {
   full_name: string;
@@ -27,8 +35,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const { theme, setTheme } = useTheme();
+  const { setTheme } = useTheme();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -73,7 +80,7 @@ export default function DashboardLayout({
   }
 
   const activeSemester =
-    process.env.NEXT_PUBLIC_ACTIVE_SEMESTER || "2025/2026-Ganjil";
+    process.env.NEXT_PUBLIC_ACTIVE_SEMESTER || "Ganjil 2025/2026";
 
   const handleThemeChange = (next: string) => {
     setTheme(next);
@@ -126,7 +133,7 @@ export default function DashboardLayout({
             onCommandOpen={() => setCommandOpen(true)}
           />
 
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-24 lg:p-6 lg:pb-6">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 pb-28 lg:p-6 lg:pb-8">
             {children}
           </main>
         </div>
