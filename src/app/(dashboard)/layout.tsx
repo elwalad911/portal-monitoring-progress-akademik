@@ -1,33 +1,19 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-
-const SIDEBAR_ITEMS: Record<string, Array<{ label: string; href: string; icon: string }>> = {
-  super_admin: [
-    { label: "Dasbor", href: "/admin", icon: "LayoutDashboard" },
-    { label: "Kelas", href: "/admin/kelas", icon: "Building2" },
-    { label: "Mata Pelajaran", href: "/admin/mapel", icon: "BookOpen" },
-    { label: "Santri", href: "/admin/santri", icon: "Users" },
-    { label: "Plotting Ustadz", href: "/admin/pengampu", icon: "UserCheck" },
-    { label: "Analitik & Early Warning", href: "/admin/analytics", icon: "BarChart3" },
-  ],
-  ustadz: [
-    { label: "Dasbor", href: "/ustadz", icon: "LayoutDashboard" },
-    { label: "Kelas Diampu", href: "/ustadz/kelas", icon: "Building2" },
-    { label: "Input Nilai", href: "/ustadz/gradebook", icon: "BookOpen" },
-  ],
-  santri: [
-    { label: "Dasbor & Nilai", href: "/santri", icon: "LayoutDashboard" },
-    { label: "Grafik Perkembangan", href: "/santri/grafik", icon: "BarChart3" },
-    { label: "Profil Saya", href: "/santri/profile", icon: "User" },
-  ],
-  wali_santri: [
-    { label: "Dasbor & Nilai Anak", href: "/wali", icon: "LayoutDashboard" },
-    { label: "Export Rapor PDF", href: "/wali/rapor", icon: "FileText" },
-  ],
-};
+import { useTheme } from "next-themes";
+import { PageTransition } from "@/components/ui/page-transition";
+import { ProgressBar } from "@/components/app-shell/progress-bar";
+import { Sidebar } from "@/components/app-shell/sidebar";
+import { Topbar } from "@/components/app-shell/topbar";
+import { MobileDrawer } from "@/components/app-shell/mobile-drawer";
+import { BottomNav } from "@/components/app-shell/bottom-nav";
+import { CommandPalette } from "@/components/app-shell/command-palette";
+import { notify } from "@/components/ui/toaster";
+import { Plus } from "lucide-react";
 
 interface Profile {
   full_name: string;
@@ -41,7 +27,12 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -81,79 +72,76 @@ export default function DashboardLayout({
     router.refresh();
   }
 
-  const role = profile?.role || "santri";
-  const navItems = SIDEBAR_ITEMS[role] || SIDEBAR_ITEMS.santri;
+  const activeSemester =
+    process.env.NEXT_PUBLIC_ACTIVE_SEMESTER || "2025/2026-Ganjil";
+
+  const handleThemeChange = (next: string) => {
+    setTheme(next);
+    notify({
+      title: "Tema diubah",
+      description: next === "dark" ? "Mode gelap diaktifkan." : "Mode terang diaktifkan.",
+      variant: "info",
+    });
+  };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      {/* Sidebar */}
-      <aside className="fixed left-0 top-0 h-full w-64 bg-white border-r border-slate-200 z-20">
-        <div className="h-full flex flex-col">
-          <div className="p-6 bg-blue-700 text-white">
-            <h1 className="text-xl font-bold">PORTAL AKADEMIK</h1>
-            <p className="text-sm text-blue-100 mt-1">
-              Sistem Monitoring Santri
-            </p>
-          </div>
+    <div className="flex min-h-screen bg-background text-foreground transition-colors duration-300">
+      <ProgressBar />
+      <PageTransition className="min-h-screen">
+        {/* Mobile drawer */}
+        <MobileDrawer
+          open={mobileDrawerOpen}
+          setOpen={setMobileDrawerOpen}
+          profile={profile}
+          onLogout={handleLogout}
+        />
 
-          <nav className="flex-1 p-4 overflow-y-auto">
-            <ul className="space-y-1">
-              {navItems.map((item) => (
-                <li key={item.href}>
-                  <a
-                    href={item.href}
-                    className="flex items-center px-3 py-2 text-sm text-slate-600 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                  >
-                    <span className="mr-3">{item.icon}</span>
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        {/* Desktop sidebar */}
+        <Sidebar
+          profile={profile}
+          onLogout={handleLogout}
+          collapsed={sidebarCollapsed}
+          setCollapsed={setSidebarCollapsed}
+        />
 
-          <div className="p-4 border-t border-slate-200">
-            <div className="p-3 bg-slate-50 rounded-lg">
-              <p className="text-sm font-medium text-slate-900">
-                {profile?.full_name || "Memuat..."}
-              </p>
-              <p className="text-xs text-slate-500">{role}</p>
-              <p className="text-xs text-slate-400 mt-1">
-                {profile?.email || "-"}
-              </p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="w-full mt-3 px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-            >
-              Keluar
-            </button>
-          </div>
+        {/* Main content */}
+        <div
+          className={cn(
+            "flex-1 flex flex-col min-w-0",
+            sidebarCollapsed ? "ml-20" : "ml-72"
+          )}
+        >
+          <Topbar
+            activeSemester={activeSemester}
+            profile={profile}
+            onNotificationOpen={() => {
+              notify({
+                title: "Notifikasi",
+                description: "Belum ada notifikasi baru.",
+                variant: "info",
+              });
+            }}
+            onProfileMenuOpen={() => setMobileDrawerOpen(true)}
+            onCommandOpen={() => setCommandOpen(true)}
+          />
+
+          <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+            {children}
+          </main>
         </div>
-      </aside>
 
-      {/* Main Content */}
-      <div className="flex-1 ml-64">
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6">
-          <div className="flex items-center gap-4">
-            <button className="md:hidden text-slate-600">
-              ☰
-            </button>
-            <h1 className="text-base font-semibold text-slate-900">
-              Portal Akademik
-            </h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden md:block text-xs text-slate-500">
-              {process.env.NEXT_PUBLIC_ACTIVE_SEMESTER || "2025/2026-Ganjil"}
-            </span>
-          </div>
-        </header>
+        {/* Bottom nav (mobile only) */}
+        <BottomNav profile={profile} />
 
-        <main className="p-6 flex-1 overflow-y-auto">
-          {children}
-        </main>
-      </div>
+        {/* Command palette */}
+        <CommandPalette
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          profile={profile}
+          onLogout={handleLogout}
+          onThemeChange={handleThemeChange}
+        />
+      </PageTransition>
     </div>
   );
 }
