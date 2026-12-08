@@ -8,6 +8,8 @@ export interface AnimatedCounterProps {
   duration?: number;
   prefix?: string;
   suffix?: string;
+  /** Jumlah digit di belakang koma (default 0). */
+  decimals?: number;
   className?: string;
 }
 
@@ -22,11 +24,21 @@ export function AnimatedCounter({
   duration = 1.2,
   prefix = "",
   suffix = "",
+  decimals = 0,
   className,
 }: AnimatedCounterProps) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const [displayValue, setDisplayValue] = React.useState<number>(value);
   const animatedRef = React.useRef(false);
+
+  const format = React.useCallback(
+    (current: number) =>
+      current.toLocaleString("id-ID", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      }),
+    [decimals]
+  );
 
   React.useEffect(() => {
     setDisplayValue(value);
@@ -62,9 +74,11 @@ export function AnimatedCounter({
           const elapsed = now - startTime;
           const progress = Math.min(elapsed / (duration * 1000), 1);
           const eased = 1 - Math.pow(1 - progress, 3);
-          setDisplayValue(Math.round(eased * target));
+          setDisplayValue(eased * target);
           if (progress < 1) {
             frame = requestAnimationFrame(step);
+          } else {
+            setDisplayValue(target);
           }
         };
         frame = requestAnimationFrame(step);
@@ -80,12 +94,9 @@ export function AnimatedCounter({
   }, [value, duration]);
 
   return (
-    <span
-      ref={ref}
-      className={cn("font-mono font-bold tabular-nums", className)}
-    >
+    <span ref={ref} className={cn("font-mono font-bold tabular-nums", className)}>
       {prefix}
-      {displayValue}
+      {format(displayValue)}
       {suffix}
     </span>
   );
