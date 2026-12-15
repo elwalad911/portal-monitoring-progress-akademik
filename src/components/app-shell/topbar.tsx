@@ -90,18 +90,32 @@ export function Topbar({
         <div className="hidden lg:flex lg:max-w-md lg:flex-1 lg:px-4">
           <Button
             variant="outline"
-            size="sm"
             onClick={onCommandOpen}
             className="w-full justify-start gap-2 text-left font-normal text-muted-foreground"
-            aria-label="Buka pencarian cepat"
+            aria-label="Buka pencarian cepat (Ctrl+K)"
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">Cari halaman atau aksi…</span>
+            <kbd
+              className="ml-auto hidden shrink-0 rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground xl:inline-flex"
+              aria-hidden="true"
+            >
+              Ctrl K
+            </kbd>
           </Button>
         </div>
 
         {/* Kanan: notifikasi, tema, semester, profil */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onCommandOpen}
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:hidden"
+            aria-label="Buka pencarian cepat"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </button>
+
           <button
             type="button"
             onClick={onNotificationOpen}

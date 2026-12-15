@@ -146,7 +146,7 @@ export function DashboardMockup() {
                 <div
                   key={i}
                   className={cn(
-                    "w-full rounded-t-sm transition-all duration-300 group-hover:scale-110",
+                    "w-full rounded-t-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
                     h % 2 === 0 ? "bg-emerald-500" : "bg-teal-400"
                   )}
                   style={{ height: `${h * 20}%` }}
@@ -156,7 +156,7 @@ export function DashboardMockup() {
                 <div
                   key={i}
                   className={cn(
-                    "w-full rounded-t-sm transition-all duration-300 group-hover:scale-110",
+                    "w-full rounded-t-sm transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
                     h % 2 === 0 ? "bg-emerald-500" : "bg-teal-400"
                   )}
                   style={{ height: `${h * 20}%` }}

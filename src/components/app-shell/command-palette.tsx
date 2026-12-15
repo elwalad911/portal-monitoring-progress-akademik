@@ -37,22 +37,65 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const onCloseRef = React.useRef(onClose);
   const role = (profile?.role as Role) || "santri";
   const navItems = NAV_CONFIG[role] || NAV_CONFIG.santri;
 
   React.useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
     if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusTimer = window.setTimeout(() => {
+      panelRef.current
+        ?.querySelector<HTMLInputElement>("[cmdk-input]")
+        ?.focus({ preventScroll: true });
+    }, 30);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+
+      // cmdk dinavigasi dengan panah; Tab tidak boleh keluar dari dialog.
+      if (event.key !== "Tab") return;
+      const panel = panelRef.current;
+      if (!panel) return;
+
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          "input, button, a[href], [tabindex]:not([tabindex='-1'])"
+        )
+      ).filter((el) => el.offsetParent !== null);
+
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && (active === first || !panel.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -69,7 +112,10 @@ export function CommandPalette({
         aria-hidden="true"
       />
 
-      <div className="relative w-full max-w-lg animate-modal-in overflow-hidden rounded-2xl border border-border/70 bg-popover text-popover-foreground shadow-2xl">
+      <div
+        ref={panelRef}
+        className="relative w-full max-w-lg animate-modal-in overflow-hidden rounded-2xl border border-border/70 bg-popover text-popover-foreground shadow-2xl"
+      >
         <Command
           loop
           className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground"

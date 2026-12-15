@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
 import { sortSemestersDesc } from "@/lib/utils/semester";
 import {
@@ -9,19 +10,8 @@ import {
   BookOpen,
   Calendar,
   GraduationCap,
-  Layers,
   TrendingUp,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { FormError } from "@/components/shared/form-controls";
@@ -31,6 +21,18 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+// Recharts hanya dimuat saat grafik benar-benar tampil.
+const NilaiBarChart = dynamic(
+  () =>
+    import("@/components/santri/nilai-bar-chart").then(
+      (mod) => mod.NilaiBarChart
+    ),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[420px] w-full rounded-2xl" />,
+  }
+);
 
 interface ScoreSummary {
   total_mapel: number;
@@ -79,15 +81,6 @@ interface RecentScore {
   kategori: string;
   kkm: number;
 }
-
-const tooltipStyle = {
-  backgroundColor: "hsl(var(--popover))",
-  border: "1px solid hsl(var(--border))",
-  borderRadius: "0.75rem",
-  fontSize: "12px",
-  color: "hsl(var(--popover-foreground))",
-  boxShadow: "0 12px 32px -16px rgba(0,0,0,0.35)",
-} as const;
 
 export default function SantriDashboard() {
   const [summary, setSummary] = useState<ScoreSummary | null>(null);
@@ -377,83 +370,14 @@ export default function SantriDashboard() {
 
       {/* Grafik Nilai */}
       {recentScores.length > 0 && (
-        <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">
-                Grafik Nilai per Mata Pelajaran
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Semester {selectedSemester} — hijau tuntas, merah di bawah KKM.
-              </p>
-            </div>
-            <Badge variant="outline" className="gap-1">
-              <Layers className="h-3 w-3" aria-hidden="true" />
-              {recentScores.length} mapel
-            </Badge>
-          </div>
-          <div
-            className="h-80 w-full"
-            role="img"
-            aria-label={`Grafik batang nilai akhir ${recentScores.length} mata pelajaran pada semester ${selectedSemester}.`}
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={recentScores.map((score) => ({
-                  nama: score.mapel,
-                  nilai: score.nilai_akhir,
-                  kkm: score.kkm,
-                }))}
-                margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="#64748b"
-                  strokeOpacity={0.25}
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="nama"
-                  interval={0}
-                  angle={-20}
-                  textAnchor="end"
-                  height={78}
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={{ stroke: "hsl(var(--border))" }}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={32}
-                />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
-                />
-                <Bar
-                  dataKey="kkm"
-                  name="KKM"
-                  fill="#94a3b8"
-                  fillOpacity={0.35}
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
-                  {recentScores.map((score, index) => (
-                    <Cell
-                      key={index}
-                      fill={
-                        score.nilai_akhir >= score.kkm ? "#059669" : "#e11d48"
-                      }
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+        <NilaiBarChart
+          semester={selectedSemester}
+          data={recentScores.map((score) => ({
+            nama: score.mapel,
+            nilai: score.nilai_akhir,
+            kkm: score.kkm,
+          }))}
+        />
       )}
 
       {/* Recent Scores */}

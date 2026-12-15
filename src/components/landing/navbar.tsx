@@ -21,7 +21,7 @@ export function LandingNavbar() {
   return (
     <nav
       className={cn(
-        "fixed top-0 left-0 right-0 z-40 border-b border-border bg-background/60 backdrop-blur-md supports-[backdrop-filter]:bg-background/40 transition-all duration-300",
+        "fixed top-0 left-0 right-0 z-40 border-b border-border bg-background/60 backdrop-blur-md supports-[backdrop-filter]:bg-background/40 transition-colors duration-300",
         "select-none"
       )}
     >

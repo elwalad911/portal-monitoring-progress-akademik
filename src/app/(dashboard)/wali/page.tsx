@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -17,7 +18,6 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { sortSemestersDesc } from "@/lib/utils/semester";
-import { NilaiChart } from "@/components/wali/nilai-chart";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,18 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+// Recharts dimuat hanya saat grafik nilai anak ditampilkan.
+const NilaiChart = dynamic(
+  () =>
+    import("@/components/wali/nilai-chart").then((mod) => mod.NilaiChart),
+  {
+    ssr: false,
+    loading: () => (
+      <Skeleton className="h-[260px] w-full rounded-xl sm:h-[320px]" />
+    ),
+  }
+);
 
 interface WaliSummary {
   total_anak: number;
@@ -161,7 +173,6 @@ export default function WaliDashboard() {
 
       let mappedChildren: Child[] = [];
       if (santriError) {
-        console.error("Error fetching children:", santriError);
         setChildren([]);
       } else {
         mappedChildren = (santriList || [])
@@ -211,7 +222,7 @@ export default function WaliDashboard() {
           .eq("semester", activeSemester);
 
         if (scoresError) {
-          console.error("Error fetching scores:", scoresError);
+          // Biarkan ringkasan kosong; UI menampilkan empty state.
         } else {
           const scoresTyped = scores as Array<{
             nilai_akhir: number | null;
@@ -293,8 +304,7 @@ export default function WaliDashboard() {
           });
         }
       }
-    } catch (err) {
-      console.error("Error:", err);
+    } catch {
       setError("Terjadi kesalahan saat memuat data");
     } finally {
       setLoading(false);

@@ -1,29 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
 import { AlertCircle, BarChart3, TrendingDown, TrendingUp } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { FormError } from "@/components/shared/form-controls";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+// Recharts dimuat terpisah agar bundle halaman awal tetap ringan.
+const PerkembanganCharts = dynamic(
+  () =>
+    import("@/components/santri/perkembangan-charts").then(
+      (mod) => mod.PerkembanganCharts
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="space-y-4">
+        <Skeleton className="h-[340px] w-full rounded-2xl" />
+        <Skeleton className="h-[400px] w-full rounded-2xl" />
+      </div>
+    ),
+  }
+);
 
 interface RawScore {
   semester: string;
@@ -58,15 +62,6 @@ function semesterOrder(semester: string): number {
   const term = match[1].toLowerCase() === "ganjil" ? 1 : 2;
   return year * 10 + term;
 }
-
-const tooltipStyle = {
-  backgroundColor: "hsl(var(--popover))",
-  border: "1px solid hsl(var(--border))",
-  borderRadius: "0.75rem",
-  fontSize: "12px",
-  color: "hsl(var(--popover-foreground))",
-  boxShadow: "0 12px 32px -16px rgba(0,0,0,0.35)",
-} as const;
 
 export default function SantriGrafikPage() {
   const [semesterPoints, setSemesterPoints] = useState<SemesterPoint[]>([]);
@@ -353,141 +348,11 @@ export default function SantriGrafikPage() {
         </Card>
       </div>
 
-      <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold text-foreground">
-              Tren Rata-rata per Semester
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Garis putus-putus menandakan target kelulusan (75).
-            </p>
-          </div>
-          <Badge variant="warning">Target 75</Badge>
-        </div>
-        <div
-          className="h-72 w-full"
-          role="img"
-          aria-label={`Grafik garis tren rata-rata nilai dari ${semesterPoints.length} semester.`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={semesterPoints}
-              margin={{ top: 8, right: 24, left: 0, bottom: 8 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#64748b"
-                strokeOpacity={0.25}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="semester"
-                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={{ stroke: "hsl(var(--border))" }}
-              />
-              <YAxis
-                domain={[0, 100]}
-                width={32}
-                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ stroke: "hsl(var(--border))" }}
-              />
-              <ReferenceLine
-                y={75}
-                stroke="#f59e0b"
-                strokeDasharray="4 4"
-                label={{
-                  value: "Target 75",
-                  position: "right",
-                  fontSize: 11,
-                  fill: "hsl(var(--muted-foreground))",
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="rata_rata"
-                name="Rata-rata"
-                stroke="#059669"
-                strokeWidth={3}
-                dot={{ r: 4, fill: "#059669", strokeWidth: 0 }}
-                activeDot={{ r: 6 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
-
-      <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
-        <div className="mb-4">
-          <h2 className="text-lg font-semibold text-foreground">
-            Nilai vs KKM — {selectedSemester}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Hijau tuntas, merah di bawah KKM.
-          </p>
-        </div>
-        <div
-          className="h-80 w-full"
-          role="img"
-          aria-label={`Grafik batang perbandingan nilai akhir dan KKM untuk ${mapelPoints.length} mata pelajaran.`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={mapelPoints}
-              margin={{ top: 8, right: 12, bottom: 72, left: 0 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke="#64748b"
-                strokeOpacity={0.25}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="nama"
-                interval={0}
-                angle={-20}
-                textAnchor="end"
-                height={78}
-                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={{ stroke: "hsl(var(--border))" }}
-              />
-              <YAxis
-                domain={[0, 100]}
-                width={32}
-                tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
-              />
-              <Bar
-                dataKey="kkm"
-                name="KKM"
-                fill="#94a3b8"
-                fillOpacity={0.35}
-                radius={[4, 4, 0, 0]}
-              />
-              <Bar dataKey="nilai" name="Nilai Akhir" radius={[4, 4, 0, 0]}>
-                {mapelPoints.map((point, index) => (
-                  <Cell
-                    key={index}
-                    fill={point.nilai >= point.kkm ? "#059669" : "#e11d48"}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
+      <PerkembanganCharts
+        semesterPoints={semesterPoints}
+        mapelPoints={mapelPoints}
+        selectedSemester={selectedSemester}
+      />
     </div>
   );
 }

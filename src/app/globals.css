@@ -27,8 +27,8 @@
     --muted: 140 18% 88%;
     --muted-foreground: 140 15% 38%; /* kontras >= 4.5:1 di atas background */
 
-    --accent: 180 70% 52%;          /* teal-500 sebagai permukaan hover */
-    --accent-foreground: 180 80% 12%;
+    --accent: 160 35% 89%;          /* permukaan hover halus (bukan warna brand) */
+    --accent-foreground: 160 40% 16%;
 
     --destructive: 0 72% 45%;       /* rose-600 */
     --destructive-foreground: 0 0% 100%;
@@ -67,11 +67,11 @@
     --muted: 140 25% 14%;
     --muted-foreground: 140 12% 62%; /* kontras >= 4.5:1 di atas card gelap */
 
-    --accent: 180 70% 56%;
-    --accent-foreground: 140 25% 8%;
+    --accent: 160 28% 16%;
+    --accent-foreground: 160 25% 92%;
 
-    --destructive: 0 72% 55%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 72% 62%; /* teks error tetap >= 4.5:1 di permukaan gelap */
+    --destructive-foreground: 140 25% 8%;
 
     --success: 162 70% 45%;
     --success-foreground: 140 25% 8%;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -31,9 +32,32 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MapelAverageChart } from "@/components/analytics/mapel-average-chart";
 import { RiskDetailModal } from "@/components/analytics/risk-detail-modal";
-import { RiskDonut } from "@/components/analytics/risk-donut";
+
+// Chart dimuat terpisah: recharts tidak masuk bundle awal halaman analitik.
+const MapelAverageChart = dynamic(
+  () =>
+    import("@/components/analytics/mapel-average-chart").then(
+      (mod) => mod.MapelAverageChart
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <Skeleton className="mt-6 h-[260px] w-full rounded-xl" />
+    ),
+  }
+);
+
+const RiskDonut = dynamic(
+  () =>
+    import("@/components/analytics/risk-donut").then((mod) => mod.RiskDonut),
+  {
+    ssr: false,
+    loading: () => (
+      <Skeleton className="mx-auto mt-6 h-[188px] w-[188px] rounded-full" />
+    ),
+  }
+);
 import { RiskStatCard } from "@/components/analytics/risk-stat";
 import {
   formatNilai,

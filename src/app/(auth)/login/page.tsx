@@ -305,9 +305,9 @@ export default function LoginPage() {
             <Card className="overflow-hidden rounded-3xl border-border/70 bg-card/80 shadow-2xl shadow-emerald-950/10 backdrop-blur-xl">
               <CardContent className="p-6 sm:p-8">
                 <div className="mb-6 lg:hidden">
-                  <h1 className="text-2xl font-bold tracking-tight">
+                  <p className="text-2xl font-bold tracking-tight">
                     Masuk ke Portal
-                  </h1>
+                  </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Silakan login dengan email dan password Anda.
                   </p>

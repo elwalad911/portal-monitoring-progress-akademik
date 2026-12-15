@@ -85,9 +85,9 @@ export function Sidebar({
             </div>
             {!isCollapsed && (
               <div className="flex min-w-0 flex-col">
-                <h2 className="truncate text-sm font-bold leading-tight gradient-text">
+                <p className="truncate text-sm font-bold leading-tight gradient-text">
                   Portal Akademik
-                </h2>
+                </p>
                 <p className="truncate text-[10px] text-muted-foreground">
                   Sistem Monitoring Santri
                 </p>
@@ -210,7 +210,6 @@ export function Sidebar({
           ) : (
             <Button
               variant="outline"
-              size="sm"
               onClick={onLogout}
               className="w-full"
               aria-label="Keluar dari sesi"

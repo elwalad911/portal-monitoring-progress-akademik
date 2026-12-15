@@ -37,7 +37,7 @@ export function FeatureCard({
 }: FeatureCardProps) {
   return (
     <Spotlight className={cn("group relative", className)}>
-      <div className="rounded-3xl p-6 bg-card border border-border text-foreground shadow-sm transition-all duration-300 group-hover:border-emerald-500/50 group-hover:border-teal-500/50">
+      <div className="rounded-3xl p-6 bg-card border border-border text-foreground shadow-sm transition-[transform,box-shadow,border-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-emerald-500/50 group-hover:shadow-lg group-hover:shadow-emerald-500/5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
         <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4">
           <Icon className={cn("h-6 w-6", ICON_COLORS[variant])} />
         </div>

@@ -134,9 +134,9 @@ export function MobileDrawer({
                   <span className="text-xs font-bold text-white">PA</span>
                 </div>
                 <div className="min-w-0">
-                  <h2 className="truncate text-sm font-bold gradient-text">
+                  <p className="truncate text-sm font-bold gradient-text">
                     Portal Akademik
-                  </h2>
+                  </p>
                   <p className="truncate text-[10px] text-muted-foreground">
                     Sistem Monitoring Santri
                   </p>

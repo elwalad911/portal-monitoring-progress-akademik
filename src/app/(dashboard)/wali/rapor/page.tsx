@@ -10,15 +10,16 @@ import {
   hitungRataRata,
   type RaporItem,
 } from "@/lib/pdf/generate-rapor";
+import { Download, FileText, Loader2, UserRound } from "lucide-react";
+
+import { PageHeader } from "@/components/shared/page-header";
+import { FormError } from "@/components/shared/form-controls";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  AlertCircle,
-  Download,
-  FileText,
-  Loader2,
-  User,
-} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 interface Child {
   id: string;
@@ -42,6 +43,9 @@ function unwrap<T>(value: T | T[] | null): T | null {
   if (!value) return null;
   return Array.isArray(value) ? value[0] || null : value;
 }
+
+const selectClass =
+  "h-11 rounded-xl border border-input bg-background px-3 pr-8 text-sm text-foreground transition-colors hover:border-border focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 export default function WaliRaporPage() {
   const [children, setChildren] = useState<Child[]>([]);
@@ -72,12 +76,14 @@ export default function WaliRaporPage() {
 
       const { data: santriList, error: santriError } = await supabase
         .from("santri")
-        .select(`
+        .select(
+          `
           id,
           nis,
           profiles!santri_profile_id_fkey (full_name),
           kelas:kelas (nama_kelas)
-        `)
+        `
+        )
         .eq("wali_profile_id", user.id)
         .order("nis");
 
@@ -139,13 +145,15 @@ export default function WaliRaporPage() {
       setLoading(true);
       const { data, error: scoresError } = await supabase
         .from("akademik_scores")
-        .select(`
+        .select(
+          `
           nilai_harian,
           nilai_uts,
           nilai_uas,
           nilai_akhir,
           mapel:mata_pelajaran (nama_mapel, kategori, kkm)
-        `)
+        `
+        )
         .eq("santri_id", selectedChild)
         .eq("semester", selectedSemester);
 
@@ -184,6 +192,7 @@ export default function WaliRaporPage() {
 
   const child = children.find((item) => item.id === selectedChild);
   const rataRata = hitungRataRata(items);
+  const remedial = items.filter((item) => item.nilai_akhir < item.kkm).length;
 
   function handleDownload() {
     if (!child) return;
@@ -205,121 +214,143 @@ export default function WaliRaporPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Export Rapor PDF</h1>
-          <p className="text-sm text-muted-foreground">
-            Unduh laporan hasil belajar anak dalam format PDF siap cetak.
-          </p>
-        </div>
+      <PageHeader
+        eyebrow="Ruang Wali Santri"
+        title="Export Rapor PDF"
+        description="Unduh laporan hasil belajar anak dalam format PDF siap cetak."
+        icon={<FileText className="h-5 w-5" />}
+        actions={
+          children.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="pilih-anak">
+                Pilih anak
+              </label>
+              <select
+                id="pilih-anak"
+                value={selectedChild}
+                onChange={(e) => setSelectedChild(e.target.value)}
+                className={selectClass}
+              >
+                {children.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.full_name}
+                  </option>
+                ))}
+              </select>
 
-        {children.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3">
-            <select
-              value={selectedChild}
-              onChange={(e) => setSelectedChild(e.target.value)}
-              className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {children.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.full_name}
-                </option>
-              ))}
-            </select>
+              <label className="sr-only" htmlFor="pilih-semester-rapor">
+                Pilih semester
+              </label>
+              <select
+                id="pilih-semester-rapor"
+                value={selectedSemester}
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                className={selectClass}
+              >
+                {semesters.length === 0 && (
+                  <option value="">Belum ada nilai</option>
+                )}
+                {semesters.map((semester) => (
+                  <option key={semester} value={semester}>
+                    {semester}
+                  </option>
+                ))}
+              </select>
 
-            <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {semesters.length === 0 && <option value="">Belum ada nilai</option>}
-              {semesters.map((semester) => (
-                <option key={semester} value={semester}>
-                  {semester}
-                </option>
-              ))}
-            </select>
+              <Button
+                onClick={handleDownload}
+                disabled={isGenerating || items.length === 0}
+              >
+                {isGenerating ? (
+                  <Loader2
+                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {isGenerating ? "Menyiapkan…" : "Unduh PDF"}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
-            <Button
-              onClick={handleDownload}
-              disabled={isGenerating || items.length === 0}
-            >
-              {isGenerating ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4 mr-2" />
-              )}
-              Unduh PDF
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600 flex items-center gap-3">
-          <AlertCircle className="h-5 w-5" />
-          <p className="text-sm">{error}</p>
-        </div>
-      )}
+      {error && <FormError message={error} />}
 
       {loading ? (
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-slate-900" />
+        <div className="space-y-4">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-[360px] w-full rounded-2xl" />
         </div>
       ) : children.length === 0 ? (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 text-blue-700 flex items-start gap-4">
-          <User className="h-8 w-8 flex-shrink-0" />
-          <div>
-            <h3 className="font-semibold text-lg">Tidak ada anak terdaftar</h3>
-            <p className="text-sm mt-1">
-              Anda belum terhubung dengan data santri. Hubungi admin untuk
-              pendaftaran.
-            </p>
-          </div>
-        </div>
+        <Card className="border-border/70 bg-card/70 p-4 backdrop-blur">
+          <EmptyState
+            icon={<UserRound className="h-7 w-7" />}
+            title="Tidak ada anak terdaftar"
+            description="Anda belum terhubung dengan data santri. Hubungi admin untuk pendaftaran."
+          />
+        </Card>
       ) : items.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-          <FileText className="h-10 w-10 text-slate-300 mx-auto mb-3" />
-          <p className="text-slate-600 font-medium">
-            Belum ada nilai untuk semester ini
-          </p>
-          <p className="text-sm text-slate-500 mt-1">
-            Pilih semester lain atau tunggu ustadz menginput nilai.
-          </p>
-        </div>
+        <Card className="border-border/70 bg-card/70 p-4 backdrop-blur">
+          <EmptyState
+            icon={<FileText className="h-7 w-7" />}
+            title="Belum ada nilai untuk semester ini"
+            description="Pilih semester lain atau tunggu ustadz menginput nilai."
+          />
+        </Card>
       ) : (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Pratinjau Rapor</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-700">
-                <p>
-                  <span className="text-slate-500">Nama Santri:</span>{" "}
-                  <span className="font-medium">{child?.full_name}</span>
-                </p>
-                <p>
-                  <span className="text-slate-500">NIS:</span>{" "}
-                  <span className="font-medium">{child?.nis}</span>
-                </p>
-                <p>
-                  <span className="text-slate-500">Kelas:</span>{" "}
-                  <span className="font-medium">{child?.kelas_nama}</span>
-                </p>
-                <p>
-                  <span className="text-slate-500">Semester:</span>{" "}
-                  <span className="font-medium">{selectedSemester}</span>
-                </p>
+          <Card className="border-border/70 bg-card/70 p-5 backdrop-blur sm:p-6">
+            <div className="mb-4 flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                <FileText className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <h2 className="text-lg font-semibold text-foreground">
+                Pratinjau Rapor
+              </h2>
+            </div>
+            <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Nama Santri
+                </dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {child?.full_name}
+                </dd>
               </div>
-            </CardContent>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  NIS
+                </dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {child?.nis}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Kelas
+                </dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {child?.kelas_nama}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Semester
+                </dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {selectedSemester}
+                </dd>
+              </div>
+            </dl>
           </Card>
 
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-slate-100">
-                  <tr>
+          <Card className="overflow-hidden border-border/70 bg-card/70 backdrop-blur">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full min-w-[880px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border/70 bg-muted/40">
                     {[
                       "No",
                       "Mata Pelajaran",
@@ -334,55 +365,55 @@ export default function WaliRaporPage() {
                     ].map((label) => (
                       <th
                         key={label}
-                        className="px-4 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap"
+                        scope="col"
+                        className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
                       >
                         {label}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody>
                   {items.map((item, index) => {
                     const status = getStatus(item.nilai_akhir, item.kkm);
                     return (
-                      <tr key={`${item.nama_mapel}-${index}`}>
-                        <td className="px-4 py-3 text-sm text-slate-500">
+                      <tr
+                        key={`${item.nama_mapel}-${index}`}
+                        className="border-b border-border/50 transition-colors last:border-0 hover:bg-emerald-500/[0.045]"
+                      >
+                        <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                           {index + 1}
                         </td>
-                        <td className="px-4 py-3 text-sm font-medium text-slate-900 whitespace-nowrap">
+                        <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-foreground">
                           {item.nama_mapel}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-600">
+                        <td className="px-4 py-3 text-sm text-muted-foreground">
                           {item.kategori}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-600">
+                        <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                           {item.kkm}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-700">
+                        <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                           {item.nilai_harian}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-700">
+                        <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                           {item.nilai_uts}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-700">
+                        <td className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
                           {item.nilai_uas}
                         </td>
-                        <td className="px-4 py-3 text-sm font-semibold text-slate-900">
+                        <td className="px-4 py-3 text-sm font-semibold tabular-nums text-foreground">
                           {item.nilai_akhir.toFixed(2)}
                         </td>
-                        <td className="px-4 py-3 text-sm text-slate-700">
+                        <td className="px-4 py-3 text-sm text-muted-foreground">
                           {getPredikat(item.nilai_akhir)}
                         </td>
                         <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                              status === "TUNTAS"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-red-50 text-red-700"
-                            }`}
+                          <Badge
+                            variant={status === "TUNTAS" ? "success" : "danger"}
                           >
                             {status}
-                          </span>
+                          </Badge>
                         </td>
                       </tr>
                     );
@@ -390,25 +421,32 @@ export default function WaliRaporPage() {
                 </tbody>
               </table>
             </div>
-            <div className="border-t border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm">
-              <p className="text-slate-600">
+            <div className="flex flex-col gap-2 border-t border-border/70 bg-muted/20 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-muted-foreground">
                 Rata-rata Nilai Akhir:{" "}
-                <span className="font-semibold text-slate-900">{rataRata}</span>
+                <span className="font-semibold text-foreground">{rataRata}</span>
               </p>
-              <p className="text-slate-600">
+              <p className="text-muted-foreground">
                 Predikat Rata-rata:{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-foreground">
                   {getPredikat(rataRata)}
                 </span>
               </p>
-              <p className="text-slate-600">
+              <p className="text-muted-foreground">
                 Remedial:{" "}
-                <span className="font-semibold text-red-700">
-                  {items.filter((item) => item.nilai_akhir < item.kkm).length}
+                <span
+                  className={cn(
+                    "font-semibold",
+                    remedial > 0
+                      ? "text-rose-700 dark:text-rose-300"
+                      : "text-emerald-700 dark:text-emerald-300"
+                  )}
+                >
+                  {remedial}
                 </span>
               </p>
             </div>
-          </div>
+          </Card>
         </>
       )}
     </div>

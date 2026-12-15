@@ -31,6 +31,7 @@ export default function RootLayout({
     <html
       lang="id"
       className={`${heading.variable} ${mono.variable}`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="antialiased">

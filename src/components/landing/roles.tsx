@@ -73,7 +73,7 @@ export function Roles() {
           {ROLES.map((role, i) => (
             <Reveal key={role.title} delay={0.1 + i * 0.1}>
               <Spotlight className={cn("group relative", role.className)}>
-                <div className="rounded-3xl p-8 bg-card border border-border text-foreground shadow-sm transition-all duration-300 group-hover:border-emerald-500/50">
+                <div className="rounded-3xl p-8 bg-card border border-border text-foreground shadow-sm transition-[transform,box-shadow,border-color] duration-200 group-hover:-translate-y-0.5 group-hover:border-emerald-500/50 group-hover:shadow-lg group-hover:shadow-emerald-500/5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
                   <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6 mx-auto">
                     <role.icon className={cn("h-7 w-7", "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-900/20")} />
                   </div>

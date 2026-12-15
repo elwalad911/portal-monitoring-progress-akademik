@@ -58,7 +58,7 @@ export function HowItWorks() {
               strokeDasharray="200"
               strokeDashoffset="200"
               className={cn(
-                "transition-all duration-1000 ease-out",
+                "transition-colors duration-300 motion-reduce:transition-none",
                 reduceMotion ? "stroke-dashoffset:0" : "stroke-dashoffset:200 animate-[draw_2s_ease-out_forwards]"
               )}
             />

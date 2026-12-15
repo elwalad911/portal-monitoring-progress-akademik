@@ -45,7 +45,7 @@ export function ThemeToggle({
       className={cn("gap-1.5", className)}
       aria-label={isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
     >
-      <Icon className={cn(iconSize, "fill-current")} aria-hidden="true" />
+      <Icon className={cn(iconSize)} aria-hidden="true" />
       <span className="sr-only">{isDark ? "Mode terang" : "Mode gelap"}</span>
     </Button>
   );
