@@ -80,11 +80,6 @@ Platform aplikasi web terintegrasi untuk mengelola, mencatat, dan memantau capai
 │   │   ├── 004_grants.sql             # GRANT tabel untuk role authenticated
 │   │   └── 005_wali_profile_policy.sql# Policy wali membaca profil anak
 │   └── seed.sql                       # (deprecated) penunjuk ke 003_seed_data.sql
-├── PRD.md   # Product Requirements Document
-├── DATABASE.md                        # Dokumentasi ERD & Kamus Data
-├── API.md               # Kontrak REST API & Format JSON
-├── TSD.md                             # Technical Specification Document
-└── DESIGN.md                     # Pedoman Desain UI/UX
 ```
 
 ---
@@ -172,18 +167,6 @@ Untuk keperluan evaluasi dan demonstrasi sistem, gunakan kredensial akun uji ber
 2. **Cross-Tenant Intrusion Test:** `wali.budi@pesantren.id` mencoba mengakses ID milik **Farhan** melalui URL maupun endpoint `/api/scores?santri_id=<ID_FARHAN>` $\rightarrow$ PostgreSQL RLS mengembalikan array kosong `[]` (data terlindungi).
 3. **Privilege Escalation Prevention:** Login sebagai `santri.zaki@pesantren.id` lalu mencoba mengakses rute `/admin` atau mengirim `POST /api/scores/upsert` $\rightarrow$ Ditolak oleh Middleware (`307 Redirect`) dan RLS (`403 Forbidden`).
 4. **Teacher Scope Restriction:** `ustadz.ahmad@pesantren.id` mencoba mengubah nilai mata pelajaran yang bukan ampuannya $\rightarrow$ Transaksi ditolak oleh kebijakan RLS (`403 Forbidden`).
-
----
-
-## 📚 Dokumentasi Teknis Lengkap
-
-Seluruh dokumen spesifikasi rekayasa perangkat lunak tersedia di dalam repositori ini:
-* [`PRD.md`](./PRD.md) — *Product Requirements Document*
-* [`DATABASE.md`](./DATABASE.md) — *ERD, Kamus Data, DDL, & Skema RLS*
-* [`API.md`](./API.md) — *Spesifikasi Endpoint REST API & Validasi Zod*
-* [`TSD.md`](./TSD.md) — *Technical Specification Document (Algoritma & Middleware)*
-* [`DESIGN.md`](./DESIGN.md) — *UI/UX Design System & Panduan Visual*
-* [`AGENT.md`](./AGENT.md) — *System Rules & Guardrails untuk AI Coding Agent*
 
 ---
 
