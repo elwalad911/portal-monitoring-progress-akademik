@@ -56,8 +56,7 @@ export function Footer() {
           </span>
         </div>
         <p className="text-center md:text-left">
-          © {year} Portal Akademik Santri — placeholder nama pesantren, ganti
-          dengan nama institusi Anda.
+          © {year} Portal Akademik Santri PPM Nurisba.
         </p>
       </div>
     </footer>
